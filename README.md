@@ -111,8 +111,9 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   it too.
 - 📌 **Pin to top** — tap the pin on a row (or swipe right on iPhone); pinned entries float
   above the rest, and the **Pinned** view collects them.
-- 🗑️ **Swipe to delete in the Calendar (iPhone)** — swipe an appointment left in the month
-  view or the list and tap **Delete**. It leaves Planner on every device; the event in your
+- 🗑️ **Delete from the Calendar** — on iPhone, swipe an appointment left in the month view or
+  the list and tap **Delete**; on Mac, click the trash icon at the top right of the appointment
+  (or right-click ▸ Delete…) and confirm. It leaves Planner on every device; the event in your
   Google or Apple calendar is left as it is.
 - 👤 **Delegate with Assign to** — put someone's name on an item and it leaves your queue:
   the smart views show only your own work (unassigned, or assigned to you), while that

@@ -14,6 +14,8 @@ struct MacCalendarPane: View {
     )
     private var allAppointments: [PlannerItem]
 
+    @Environment(\.modelContext) private var context
+
     @AppStorage("calendar.mode") private var modeRaw = Mode.month.rawValue
     @AppStorage("calendar.showCompleted") private var showCompleted = true
     @AppStorage(WeekStart.storageKey) private var weekStartRaw = WeekStart.defaultValue.rawValue
@@ -22,6 +24,7 @@ struct MacCalendarPane: View {
     @State private var selectedDay = Calendar.current.startOfDay(for: Date())
     @State private var editingItem: PlannerItem?
     @State private var newAppointment: NewAppointment?
+    @State private var deletingItem: PlannerItem?
 
     private enum Mode: String, CaseIterable, Identifiable {
         case month, list
@@ -80,6 +83,25 @@ struct MacCalendarPane: View {
         .sheet(item: $newAppointment) { new in
             AddItemView(prefill: ParsedEntry(title: "", kind: .appointment, date: new.date))
         }
+        .confirmationDialog("Delete this appointment?", isPresented: Binding(
+            get: { deletingItem != nil },
+            set: { if !$0 { deletingItem = nil } }
+        ), presenting: deletingItem) { item in
+            Button("Delete", role: .destructive) { delete(item) }
+            Button("Cancel", role: .cancel) { deletingItem = nil }
+        } message: { item in
+            Text("“\(item.title)” will be removed from Planner on every device. Its calendar events are left alone.")
+        }
+    }
+
+    /// Removes the appointment from Planner on every device, as the iPhone's swipe-to-delete
+    /// does. Its calendar events are left alone (a class or an invite is not Planner's to
+    /// remove) and are not imported again.
+    private func delete(_ item: PlannerItem) {
+        deletingItem = nil
+        if editingItem?.id == item.id { editingItem = nil }
+        withAnimation { context.delete(item) }
+        try? context.save()
     }
 
     // MARK: - Header
@@ -289,6 +311,8 @@ struct MacCalendarPane: View {
         Button(item.isDone ? "Mark as Not Done" : "Mark as Done") {
             withAnimation { item.toggleDone() }
         }
+        Divider()
+        Button("Delete…", role: .destructive) { deletingItem = item }
     }
 
     // MARK: - Selected-day agenda
@@ -330,10 +354,24 @@ struct MacCalendarPane: View {
     }
 
     private func row(_ item: PlannerItem) -> some View {
-        ItemRow(item: item) {
-            withAnimation { item.toggleDone() }
-        } onEdit: {
-            editingItem = item
+        HStack(alignment: .top, spacing: 8) {
+            ItemRow(item: item) {
+                withAnimation { item.toggleDone() }
+            } onEdit: {
+                editingItem = item
+            }
+            // Top-right delete. Deleting is permanent, so the click asks first.
+            Button {
+                deletingItem = item
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.red.opacity(0.8))
+                    .padding(.top, 4)
+            }
+            .buttonStyle(.plain)
+            .help("Delete appointment")
+            .accessibilityLabel("Delete")
         }
         .contextMenu { itemMenu(item) }
     }
