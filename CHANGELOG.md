@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Planner is now **LahLah Plan**, with a new icon in the LahLah family style and its ember colour in light and dark
+- On Mac, Claude Code and Codex are a chat panel like LahLah Video's: activity ticks, earlier chats, Full access / Ask only, model choice and a mic. Their terminal view is one click away
+- Stronger text contrast in light and dark
+- On Mac: the Inter font, buttons, switches and section headings as in LahLah Video, a solid Send button, and headers that fit a narrow window
+
 ## [3.1] — 2026-11-14
 
 - Swipe an appointment to the left in the Calendar, in the month view or the list, and tap Delete to remove it from Planner

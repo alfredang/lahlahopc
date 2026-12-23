@@ -90,7 +90,7 @@ struct MacCalendarPane: View {
             Button("Delete", role: .destructive) { delete(item) }
             Button("Cancel", role: .cancel) { deletingItem = nil }
         } message: { item in
-            Text("“\(item.title)” will be removed from Planner on every device. Its calendar events are left alone.")
+            Text("“\(item.title)” will be removed from LahLah Plan on every device. Its calendar events are left alone.")
         }
     }
 
@@ -106,44 +106,55 @@ struct MacCalendarPane: View {
 
     // MARK: - Header
 
+    /// One row, or the title above the controls when the pane is narrow.
     private var header: some View {
-        HStack(spacing: 10) {
-            if mode == .month {
-                Text(month.formatted(.dateTime.month(.wide).year()))
-                    .font(.title2.weight(.semibold))
-                    .monospacedDigit()
-                    .lineLimit(1)
-                    .fixedSize()
-            } else {
-                Text("All Appointments")
-                    .font(.title2.weight(.semibold))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                headerTitle
+                Spacer(minLength: 8)
+                headerControls
             }
-            Spacer(minLength: 8)
-            Toggle("Show completed", isOn: $showCompleted)
-                .toggleStyle(.checkbox)
-                .fixedSize()
-                .help("Include appointments that were checked off (they are archived)")
-            Picker("View", selection: $modeRaw) {
-                ForEach(Mode.allCases) { Text($0.title).tag($0.rawValue) }
+            VStack(alignment: .leading, spacing: 8) {
+                headerTitle
+                HStack(spacing: 10) { headerControls }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            if mode == .month {
-                ControlGroup {
-                    Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
-                        .help("Previous month")
-                        .accessibilityLabel("Previous month")
-                    Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
-                        .help("Next month")
-                        .accessibilityLabel("Next month")
-                }
-                .fixedSize()
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(.bar)
+    }
+
+    @ViewBuilder private var headerTitle: some View {
+        if mode == .month {
+            Text(month.formatted(.dateTime.month(.wide).year()))
+                .font(.ll(.title2, .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+        } else {
+            Text("All Appointments")
+                .font(.ll(.title2, .semibold))
+        }
+    }
+
+    @ViewBuilder private var headerControls: some View {
+        Toggle("Show completed", isOn: $showCompleted)
+            .toggleStyle(.checkbox)
+            .fixedSize()
+            .help("Include appointments that were checked off (they are archived)")
+        LLSegmented(options: Mode.allCases.map { ($0.rawValue, $0.title) }, selection: $modeRaw)
+        if mode == .month {
+            ControlGroup {
+                Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }
+                    .help("Previous month")
+                    .accessibilityLabel("Previous month")
+                Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }
+                    .help("Next month")
+                    .accessibilityLabel("Next month")
+            }
+            .fixedSize()
+        }
     }
 
     private func shiftMonth(_ delta: Int) {
@@ -183,29 +194,32 @@ struct MacCalendarPane: View {
         return Array(symbols[first...] + symbols[..<first])
     }
 
+    /// The month grid's rules: stronger than the system divider, which all but vanishes.
+    private var gridLine: Color { LL.hairline }
+
     private func monthGrid(_ days: [Date: [PlannerItem]]) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { index, symbol in
                     let weekday = (cal.firstWeekday - 1 + index) % 7 + 1
                     Text(symbol.uppercased())
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption2, .semibold))
+                        .foregroundStyle(Theme.secondaryText)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                         .background([1, 7].contains(weekday) ? Color.gray.opacity(0.08) : Color.clear)
                 }
             }
-            Divider()
+            gridLine.frame(height: 1)
             ForEach(weeks, id: \.first) { week in
                 HStack(spacing: 0) {
                     ForEach(week, id: \.self) { day in
                         dayCell(day, items: days[day] ?? [])
-                        if day != week.last { Divider() }
+                        if day != week.last { gridLine.frame(width: 1) }
                     }
                 }
                 .frame(maxHeight: .infinity)
-                Divider()
+                gridLine.frame(height: 1)
             }
         }
     }
@@ -227,7 +241,7 @@ struct MacCalendarPane: View {
                 HStack {
                     Spacer(minLength: 0)
                     Text(day.formatted(.dateTime.day()))
-                        .font(.callout.weight(isToday ? .bold : .regular))
+                        .font(.ll(.callout, isToday ? .bold : .regular))
                         .monospacedDigit()
                         .foregroundStyle(isToday ? Color.white
                                          : (holiday != nil ? Theme.holidayText
@@ -237,7 +251,7 @@ struct MacCalendarPane: View {
                 }
                 if let holiday {
                     Text(holiday)
-                        .font(.caption.weight(.semibold))
+                        .font(.ll(.caption, .semibold))
                         .foregroundStyle(Theme.holidayText)
                         .lineLimit(1)
                         .padding(.leading, 4)
@@ -248,8 +262,8 @@ struct MacCalendarPane: View {
                 }
                 if shown < items.count {
                     Text("+\(items.count - shown) more")
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption2, .medium))
+                        .foregroundStyle(Theme.secondaryText)
                         .padding(.leading, 4)
                 }
                 Spacer(minLength: 0)
@@ -263,7 +277,7 @@ struct MacCalendarPane: View {
                        : (holiday != nil ? Theme.holidayFill
                           : (inMonth ? Color.clear : Color.primary.opacity(0.035)))))
         .background(isWeekend ? Color.gray.opacity(0.08) : Color.clear)
-        .opacity(inMonth ? 1 : 0.6)
+        .opacity(inMonth ? 1 : 0.75)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { addAppointment(on: day) }
         .onTapGesture { selectedDay = day; showUpdates(for: day) }
@@ -283,7 +297,7 @@ struct MacCalendarPane: View {
                 .strikethrough(item.isDone || item.isCancelled)
                 .layoutPriority(1)
         }
-        .font(.caption)
+        .font(.ll(.caption))
         .lineLimit(1)
         .foregroundStyle(Theme.appointmentText(done: item.isDone, cancelled: item.isCancelled, missed: item.isMissed))
         .padding(.horizontal, 4)
@@ -321,10 +335,10 @@ struct MacCalendarPane: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(dayTitle(selectedDay))
-                    .font(.headline)
+                    .font(.ll(.headline))
                 if let holiday = SingaporeHolidays.name(on: selectedDay) {
                     Label(holiday, systemImage: "flag.fill")
-                        .font(.subheadline.weight(.semibold))
+                        .font(.ll(.subheadline, .semibold))
                         .foregroundStyle(Theme.holidayText)
                 }
                 Spacer()
@@ -333,6 +347,7 @@ struct MacCalendarPane: View {
                 } label: {
                     Label("Add Appointment", systemImage: "plus")
                 }
+                .llButton()
                 .help("New appointment on this day (or double-click a day)")
             }
             .padding(.horizontal, 14)
@@ -340,7 +355,7 @@ struct MacCalendarPane: View {
             Divider()
             if items.isEmpty {
                 Text("No appointments on this day.")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List {
@@ -404,7 +419,7 @@ struct MacCalendarPane: View {
             List {
                 if sortedDays.isEmpty {
                     Text("No appointments yet. Ask the agent, or use + in the toolbar.")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(sortedDays, id: \.self) { day in
                     Section {
@@ -418,7 +433,7 @@ struct MacCalendarPane: View {
                                 Text(holiday).foregroundStyle(Theme.holidayText)
                             }
                             if day < today {
-                                Text("Past").foregroundStyle(.tertiary)
+                                Text("Past").foregroundStyle(Theme.faintText)
                             }
                         }
                     }

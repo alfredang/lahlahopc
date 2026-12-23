@@ -22,6 +22,9 @@ enum TerminalAgent: String, CaseIterable, Identifiable {
         return "planner-" + f.string(from: Date())
     }()
 
+    /// For the panel's segmented switch.
+    var shortTitle: String { self == .hermes ? "Hermes" : title }
+
     var title: String {
         switch self {
         case .claude:   return "Claude Code"
@@ -29,6 +32,31 @@ enum TerminalAgent: String, CaseIterable, Identifiable {
         case .hermes:   return "Hermes Agent"
         case .openclaw: return "OpenClaw"
         }
+    }
+
+    /// The environment an agent runs in.
+    static func environment() -> [String: String] {
+        // Inherit the user's environment; make sure the usual agent CLI homes are on PATH —
+        // ~/.local/bin (claude, codex, hermes), ~/.openclaw/bin (the OpenClaw installer's
+        // launcher — ahead of any stale npm/pnpm global copy, which rejects the config the
+        // newer gateway writes), pnpm, Homebrew. A Dock launch
+        // gets only launchd's minimal PATH, and `zsh -l` reads .zprofile but not .zshrc.
+        // Drop session state inherited when Planner itself was launched from a Claude Code
+        // (or VS Code) session: with CLAUDECODE / CLAUDE_CODE_* set, a `claude` started in
+        // this terminal runs as a nested child of that session (stale version, no updates,
+        // its effort/model, its messaging socket) instead of a normal top-level session.
+        var env = ProcessInfo.processInfo.environment.filter { key, _ in
+            !(key == "CLAUDECODE" || key.hasPrefix("CLAUDE_CODE_") || key.hasPrefix("CLAUDE_AGENT_SDK")
+              || key == "CLAUDE_PID" || key == "CLAUDE_EFFORT"
+              || key.hasPrefix("VSCODE_") || key == "TERM_PROGRAM" || key == "TERM_PROGRAM_VERSION")
+        }
+        let home = env["HOME"] ?? NSHomeDirectory()
+        env["TERM"] = "xterm-256color"
+        env["COLORTERM"] = "truecolor"
+        env["LANG"] = env["LANG"] ?? "en_US.UTF-8"
+        let agentDirs = ["\(home)/.local/bin", "\(home)/.openclaw/bin", "\(home)/Library/pnpm", "/opt/homebrew/bin", "/usr/local/bin"]
+        env["PATH"] = (agentDirs + [env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"]).joined(separator: ":")
+        return env
     }
 
     /// The CLI to exec.
@@ -130,6 +158,14 @@ final class AgentPanelTabs: ObservableObject {
     /// Agents started at least once since Planner launched: only these resume.
     private var startedThisRun: Set<TerminalAgent> = []
 
+    /// Claude Code and Codex are chats (`PanelChat`) unless the terminal view is chosen;
+    /// Hermes and OpenClaw are always terminals.
+    static let terminalViewKey = "panelChatTerminalView"
+
+    static func isChat(_ agent: TerminalAgent) -> Bool {
+        (agent == .claude || agent == .codex) && !UserDefaults.standard.bool(forKey: terminalViewKey)
+    }
+
     var currentTerminal: TerminalTab? { terminals.first { $0.agent == selectedTerminal } }
 
     /// Whether the agent's process is running (only the selected one ever is).
@@ -138,7 +174,7 @@ final class AgentPanelTabs: ObservableObject {
     /// Starts the agent in front — called at launch so it is ready whether or not the panel
     /// is showing. The other agents stay stopped until selected.
     func startSelected() {
-        guard let tab = currentTerminal else { return }
+        guard let tab = currentTerminal, !Self.isChat(tab.agent) else { return }
         _ = session(for: tab)
     }
 
@@ -161,6 +197,7 @@ final class AgentPanelTabs: ObservableObject {
     func submitVoice(_ text: String) {
         UserDefaults.standard.set(true, forKey: "hermesPanelVisible")
         let agent = selectedTerminal
+        if Self.isChat(agent) { return PanelChat.of(agent).send(text) }
         if terminals.first(where: { $0.agent == agent })?.exited == true { restart(agent, resume: true) }
         guard let tab = terminals.first(where: { $0.agent == agent }) else { return }
         let session = session(for: tab)
@@ -179,6 +216,13 @@ final class AgentPanelTabs: ObservableObject {
             terminals[index].exited = false
             terminals[index].runID = UUID()
         }
+    }
+
+    /// Switches Claude Code and Codex between the chat and their own terminal interface.
+    func setTerminalView(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: Self.terminalViewKey)
+        if on { PanelChat.claude.stop(); PanelChat.codex.stop() } else { deactivate(selectedTerminal) }
+        objectWillChange.send()
     }
 
     /// Stops an agent's process. Selecting it again resumes its last conversation.
@@ -234,11 +278,11 @@ struct MacTerminalPanel: View {
     private var agent: TerminalAgent { TerminalAgent(rawValue: terminalAgentRaw) ?? .claude }
 
     @ObservedObject private var tabs = AgentPanelTabs.shared
+    @ObservedObject private var claudeChat = PanelChat.claude
+    @ObservedObject private var codexChat = PanelChat.codex
+    @AppStorage(AgentPanelTabs.terminalViewKey) private var terminalView = false
 
     private var processExited: Bool { tabs.currentTerminal?.exited ?? false }
-
-    /// The active agent tab's colour: a green that stays readable on the light header.
-    static let activeGreen = SwiftUI.Color(red: 0.12, green: 0.58, blue: 0.30)
 
     /// Width of the scroller strip SwiftTerm reserves at its right edge (legacy style —
     /// must match `scrollerStyle` in SwiftTerm's MacTerminalView).
@@ -247,103 +291,131 @@ struct MacTerminalPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider()
-            ZStack {
-                // Match the terminal's background so the breathing-room margin blends in.
-                Color.black
-                // SwiftTerm reserves `scrollerWidth` inside its right edge (its columns are
-                // computed on width − scrollerWidth) and we hide that scroller — so push the
-                // dead strip past the panel edge (clipped below) to keep the visible left and
-                // right margins symmetric at 8pt. Only the selected agent has a terminal.
-                if let terminal = tabs.currentTerminal {
-                    TerminalHost(session: tabs.session(for: terminal), isActive: true)
-                        .padding(.leading, 8)
-                        .padding(.trailing, 8 - Self.scrollerInset)
-                        .padding(.vertical, 6)
-                        .id(terminal.runID)
-                }
-
-                if processExited {
-                    exitOverlay
-                }
+            LL.hairline.frame(height: 1)
+            if chatShown {
+                PanelChatView(chat: PanelChat.of(tabs.selectedTerminal))
+                    .id(tabs.selectedTerminal)
+            } else {
+                terminalBody
             }
-            .clipped()
-            VoiceNoteBar(agentName: tabs.selectedTerminal.title)
-            footer
         }
-        .background(Color(nsColor: .textBackgroundColor))
+        .background(LL.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(LL.hairline))
+        .padding([.vertical, .trailing], 6)
+        .background(LL.sand)
         // Settings changed the agent in front: show its tab.
         .onChange(of: terminalAgentRaw) { tabs.selectTerminal(agent) }
     }
 
-    private var header: some View {
-        HStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 2) {
-                    ForEach(tabs.terminals) { terminal in
-                        let isSelected = terminal.agent == tabs.selectedTerminal
-                        PanelTabChip(
-                            title: terminal.agent.title,
-                            systemImage: "terminal.fill",
-                            // The active agent lights up green (red once its session ended);
-                            // the others are grey: stopped until selected.
-                            status: !isSelected ? SwiftUI.Color.gray.opacity(0.5) : terminal.exited ? .red : .green,
-                            isSelected: isSelected,
-                            tint: terminal.exited ? .red : Self.activeGreen,
-                            help: isSelected ? "\(terminal.agent.title) (active)"
-                                : "Switch to \(terminal.agent.title): stops the active agent and resumes this one",
-                            select: { tabs.selectTerminal(terminal.agent) },
-                            close: nil)
-                    }
-                }
-            }
-            // Speak to the agent on screen with LahLah Voice.
-            LahLahVoiceButton {
-                if let terminal = tabs.currentTerminal {
-                    tabs.session(for: terminal).setActive(true, refocus: true)
-                }
-            }
-            Button {
-                withAnimation { isVisible = false }
-            } label: {
-                Image(systemName: "sidebar.trailing")
-                    .font(.system(size: 11))
-            }
-            .buttonStyle(.borderless)
-            .help("Hide the agent panel (⌥⌘T)")
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+    private var chatShown: Bool {
+        !terminalView && (tabs.selectedTerminal == .claude || tabs.selectedTerminal == .codex)
     }
 
-    /// The agent tab's own controls: a fresh conversation, or its earlier ones.
-    private var footer: some View {
-        let current = tabs.selectedTerminal
-        return HStack(spacing: 12) {
-            Button { tabs.newSession(current) } label: {
-                Label("New Session", systemImage: "square.and.pencil")
+    @ViewBuilder private var terminalBody: some View {
+        ZStack {
+            // Match the terminal's background so the breathing-room margin blends in.
+            Color.black
+            // SwiftTerm reserves `scrollerWidth` inside its right edge (its columns are
+            // computed on width − scrollerWidth) and we hide that scroller — so push the
+            // dead strip past the panel edge (clipped below) to keep the visible left and
+            // right margins symmetric at 8pt. Only the selected agent has a terminal.
+            if let terminal = tabs.currentTerminal {
+                TerminalHost(session: tabs.session(for: terminal), isActive: true)
+                    .padding(.leading, 8)
+                    .padding(.trailing, 8 - Self.scrollerInset)
+                    .padding(.vertical, 6)
+                    .id(terminal.runID)
             }
-            .help("Start a fresh \(current.title) conversation (\(current.newSessionCommand))")
-            Button { tabs.showHistory(current) } label: {
-                Label("History", systemImage: "clock.arrow.circlepath")
+
+            if processExited {
+                exitOverlay
             }
-            .help("Browse and reopen earlier \(current.title) conversations (\(current.historyCommand))")
-            Text("Try: “add buy milk tomorrow”, “mark it done”")
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .buttonStyle(.borderless)
-        .font(.caption)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .clipped()
+        VoiceNoteBar(agentName: tabs.selectedTerminal.title)
+    }
+
+    /// LahLah Video's panel header: sparkle, the agent switch, then new chat, history and collapse.
+    private var header: some View {
+        HStack(spacing: 4) {
+            // A narrow panel gives up the sparkle before any agent's name.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(LL.emberInk)
+                        .accessibilityHidden(true)
+                    agentSwitch()
+                }
+                agentSwitch(compact: true)
+                ScrollView(.horizontal, showsIndicators: false) { agentSwitch(compact: true) }
+            }
+            Spacer(minLength: 0)
+            if chatShown {
+                ChatHeaderButtons(chat: PanelChat.of(tabs.selectedTerminal))
+            } else {
+                headerButton("doc.badge.plus", "New session") { tabs.newSession(tabs.selectedTerminal) }
+                headerButton("clock.arrow.circlepath", "Earlier sessions") { tabs.showHistory(tabs.selectedTerminal) }
+            }
+            if tabs.selectedTerminal == .claude || tabs.selectedTerminal == .codex {
+                headerButton("terminal", terminalView ? "Back to the chat view" : "Use the terminal view (slash commands, sign-in)",
+                             on: terminalView) { tabs.setTerminalView(!terminalView) }
+            }
+            headerButton("arrow.right.to.line", "Hide the agent panel (⌥⌘T)") {
+                withAnimation { isVisible = false }
+            }
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 6)
+        .padding(.vertical, 7)
+    }
+
+    /// The segmented control. Like the old tabs, only the agent in front runs.
+    /// `compact` fits a narrow panel: "Claude", and less room around each name.
+    private func agentSwitch(compact: Bool = false) -> some View {
+        let busy = chatShown && (tabs.selectedTerminal == .codex ? codexChat : claudeChat).running
+        return HStack(spacing: 0) {
+            ForEach(tabs.terminals) { terminal in
+                let on = terminal.agent == tabs.selectedTerminal
+                Button { tabs.selectTerminal(terminal.agent) } label: {
+                    Text(compact && terminal.agent == .claude ? "Claude" : terminal.agent.shortTitle)
+                        .font(.ll(size: compact ? 12 : 12.5, weight: .medium))
+                        .foregroundStyle(on ? LL.ink : LL.muted)
+                        .fixedSize()
+                        .padding(.horizontal, compact ? 4 : 10)
+                        .padding(.vertical, 5)
+                        .background(on ? LL.card : SwiftUI.Color.clear, in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(on ? LL.hairlineStrong : SwiftUI.Color.clear))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(busy && !on)
+                .help(on ? "\(terminal.agent.title) (active)" : "Switch to \(terminal.agent.title)")
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .background(LL.select, in: RoundedRectangle(cornerRadius: 9))
+    }
+
+    private func headerButton(_ symbol: String, _ help: String, on: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 13))
+                .foregroundStyle(on ? LL.emberInk : LL.ink)
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(help)
     }
 
     private var exitOverlay: some View {
         VStack(spacing: 12) {
             Text("The agent session ended.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
             if let terminal = tabs.currentTerminal {
                 Button("Restart \(terminal.agent.title)") { tabs.restart(terminal.agent) }
                     .keyboardShortcut(.defaultAction)
@@ -354,52 +426,36 @@ struct MacTerminalPanel: View {
     }
 }
 
-/// One tab in the panel header: icon, title, optional status dot, and a close button.
-private struct PanelTabChip: View {
-    var title: String
-    var systemImage: String
-    var status: SwiftUI.Color? = nil
-    var isSelected: Bool
-    /// Colour of the selected tab (text and background); default the app accent.
-    var tint: SwiftUI.Color = Theme.accent
-    var help: String? = nil
-    var select: () -> Void
-    var close: (() -> Void)?
-    @State private var hovering = false
+/// New chat and the earlier ones, for the chat view.
+private struct ChatHeaderButtons: View {
+    @ObservedObject var chat: PanelChat
 
     var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: systemImage)
-                .font(.system(size: 10))
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(maxWidth: 130, alignment: .leading)
-            if let status {
-                Circle().fill(status).frame(width: 6, height: 6)
-            }
-            if let close {
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .bold))
-                        .frame(width: 14, height: 14)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.borderless)
-                .opacity(isSelected || hovering ? 1 : 0)
-                .help("Close tab")
-            }
+        Button { chat.newChat() } label: {
+            Image(systemName: "doc.badge.plus")
+                .font(.system(size: 13))
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
         }
-        .foregroundStyle(isSelected ? tint : .secondary)
-        .padding(.leading, 8)
-        .padding(.trailing, close == nil ? 8 : 4)
-        .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(isSelected ? tint.opacity(0.14) : SwiftUI.Color.clear))
-        .contentShape(Rectangle())
-        .onTapGesture(perform: select)
-        .onHover { hovering = $0 }
-        .help(help ?? title)
+        .buttonStyle(.plain)
+        .disabled(chat.thread.messages.isEmpty)
+        .help("New chat")
+        .accessibilityLabel("New chat")
+        Menu {
+            // Read when the menu opens.
+            let earlier = chat.history()
+            if earlier.isEmpty { Text("No earlier chats") }
+            ForEach(earlier) { thread in
+                Button(thread.title) { chat.open(thread) }
+            }
+        } label: {
+            Image(systemName: "clock.arrow.circlepath")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Earlier chats")
+        .accessibilityLabel("Earlier chats")
     }
 }
 
@@ -465,26 +521,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         Self.hideScroller(in: terminal)
         DispatchQueue.main.async { Self.hideScroller(in: terminal) }
 
-        // Inherit the user's environment; make sure the usual agent CLI homes are on PATH —
-        // ~/.local/bin (claude, codex, hermes), ~/.openclaw/bin (the OpenClaw installer's
-        // launcher — ahead of any stale npm/pnpm global copy, which rejects the config the
-        // newer gateway writes), pnpm, Homebrew. A Dock launch
-        // gets only launchd's minimal PATH, and `zsh -l` reads .zprofile but not .zshrc.
-        // Drop session state inherited when Planner itself was launched from a Claude Code
-        // (or VS Code) session: with CLAUDECODE / CLAUDE_CODE_* set, a `claude` started in
-        // this terminal runs as a nested child of that session (stale version, no updates,
-        // its effort/model, its messaging socket) instead of a normal top-level session.
-        var env = ProcessInfo.processInfo.environment.filter { key, _ in
-            !(key == "CLAUDECODE" || key.hasPrefix("CLAUDE_CODE_") || key.hasPrefix("CLAUDE_AGENT_SDK")
-              || key == "CLAUDE_PID" || key == "CLAUDE_EFFORT"
-              || key.hasPrefix("VSCODE_") || key == "TERM_PROGRAM" || key == "TERM_PROGRAM_VERSION")
-        }
-        let home = env["HOME"] ?? NSHomeDirectory()
-        env["TERM"] = "xterm-256color"
-        env["COLORTERM"] = "truecolor"
-        env["LANG"] = env["LANG"] ?? "en_US.UTF-8"
-        let agentDirs = ["\(home)/.local/bin", "\(home)/.openclaw/bin", "\(home)/Library/pnpm", "/opt/homebrew/bin", "/usr/local/bin"]
-        env["PATH"] = (agentDirs + [env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"]).joined(separator: ":")
+        let env = TerminalAgent.environment()
 
         let workspace = HermesBridge.workspaceURL.path
         // Login shell so the user's own PATH additions apply too; exec the chosen agent
@@ -616,24 +653,23 @@ final class AgentTerminalView: LocalProcessTerminalView {
     /// attach it), so paste copied files as their paths and raw image data as a saved PNG's
     /// path. Plain text pastes as before.
     override func paste(_ sender: Any) {
-        let pasteboard = NSPasteboard.general
-        let files = (pasteboard.readObjects(forClasses: [NSURL.self],
-                                            options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
-        if !files.isEmpty {
-            // Finder's text flavour is just the file name — use the full paths instead.
-            pastePaths(files.map(\.path))
-        } else if pasteboard.string(forType: .string) == nil, let path = Self.savePastedImage(from: pasteboard) {
-            pastePaths([path])
-        } else {
-            super.paste(sender)
-        }
+        guard let paths = Self.pastedPaths(from: .general) else { return super.paste(sender) }
+        guard let terminal else { return }
+        send(txt: terminal.bracketedPasteMode ? "\u{1b}[200~\(paths)\u{1b}[201~" : paths)
     }
 
-    private func pastePaths(_ paths: [String]) {
-        // Escape spaces like Terminal.app does, so the path stays one token.
-        let text = paths.map { $0.replacingOccurrences(of: " ", with: "\\ ") }.joined(separator: " ") + " "
-        guard let terminal else { return }
-        send(txt: terminal.bracketedPasteMode ? "\u{1b}[200~\(text)\u{1b}[201~" : text)
+    /// Copied files, or a copied image saved as a PNG, as paths to put in a prompt; nil for
+    /// plain text.
+    static func pastedPaths(from pasteboard: NSPasteboard) -> String? {
+        let files = (pasteboard.readObjects(forClasses: [NSURL.self],
+                                            options: [.urlReadingFileURLsOnly: true]) as? [URL]) ?? []
+        var paths = files.map(\.path)
+        if paths.isEmpty, pasteboard.string(forType: .string) == nil, let path = savePastedImage(from: pasteboard) {
+            paths = [path]
+        }
+        guard !paths.isEmpty else { return nil }
+        // Escape spaces like Terminal.app does, so each path stays one token.
+        return paths.map { $0.replacingOccurrences(of: " ", with: "\\ ") }.joined(separator: " ") + " "
     }
 
     /// Writes the clipboard image to a PNG under the temp folder (a path without spaces, which

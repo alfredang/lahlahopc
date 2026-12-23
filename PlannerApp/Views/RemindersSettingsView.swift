@@ -19,7 +19,7 @@ struct RemindersSettingsView: View {
 
     #if os(iOS)
     // Appearance (iPhone/iPad only — the Mac has its own Light/Dark control).
-    @AppStorage(AccentTheme.storageKey) private var accentRaw = AccentTheme.indigo.rawValue
+    @AppStorage(AccentTheme.storageKey) private var accentRaw = AccentTheme.ember.rawValue
     @AppStorage(AppearanceChoice.storageKey) private var appearanceRaw = AppearanceChoice.light.rawValue
     #endif
 
@@ -58,8 +58,8 @@ struct RemindersSettingsView: View {
                         Text(sync.label)
                         if let last = sync.lastSyncDate {
                             Text("Last synced \(last.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .font(.ll(.caption))
+                                .foregroundStyle(Theme.secondaryText)
                         }
                     }
                 }
@@ -120,7 +120,7 @@ struct RemindersSettingsView: View {
                 Text("Advance Reminders")
             } footer: {
                 if isBlockedBySystem {
-                    Text("Notifications are turned off for Planner. Enable them in iOS Settings › Notifications › Planner to get advance alerts.")
+                    Text("Notifications are turned off for LahLah Plan. Enable them in iOS Settings › Notifications › LahLah Plan to get advance alerts.")
                 } else {
                     Text("Get a heads-up before anything with a date is due — appointments and dated to-dos alike.")
                 }
@@ -222,8 +222,8 @@ struct RemindersSettingsView: View {
                                     }
                                 }
                             Text(theme.title)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                                .font(.ll(.caption2))
+                                .foregroundStyle(Theme.secondaryText)
                         }
                     }
                     .buttonStyle(.plain)

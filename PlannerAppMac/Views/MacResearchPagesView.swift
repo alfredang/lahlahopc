@@ -61,7 +61,7 @@ struct MacResearchPagesView: View {
                 tabMark(item)
                 Text(item.title).lineLimit(1)
             }
-            .font(.callout.weight(isSelected ? .semibold : .regular))
+            .font(.ll(.callout, isSelected ? .semibold : .regular))
             .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -127,8 +127,8 @@ struct MacResearchPagesView: View {
                         ProgressView().controlSize(.mini)
                         Text("\(ItemResearcher.agentName) is redoing this page. The new one appears here when it's ready.")
                     }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.ll(.caption))
+                    .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 5)
                     Divider()

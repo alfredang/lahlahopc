@@ -75,7 +75,7 @@ struct ListsManagerView: View {
                                         } label: {
                                             Image(systemName: "chevron.right")
                                                 .font(.system(size: 11, weight: .semibold))
-                                                .foregroundStyle(.secondary)
+                                                .foregroundStyle(Theme.secondaryText)
                                                 .rotationEffect(.degrees(isCollapsed ? 0 : 90))
                                                 .frame(width: 22, height: 30)
                                         }
@@ -93,7 +93,7 @@ struct ListsManagerView: View {
                                     }
                                     Spacer()
                                     Text("\(row.list.subtreeActiveCount)")
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(Theme.secondaryText)
                                         .monospacedDigit()
                                 }
                                 .padding(.leading, CGFloat(row.depth) * 28)

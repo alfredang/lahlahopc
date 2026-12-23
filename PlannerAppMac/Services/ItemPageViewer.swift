@@ -72,10 +72,10 @@ enum ItemPageViewer {
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>\(escape(item.title))</title>
         <style>
-        :root { color-scheme: light dark; --bg:#f6f7fb; --card:#fff; --ink:#1d1d1f; --muted:#6e6e73;
-                --line:#e5e5ea; --accent:#5856d6; }
-        @media (prefers-color-scheme: dark) { :root { --bg:#1c1c1e; --card:#2c2c2e; --ink:#f2f2f7;
-                --muted:#a1a1a6; --line:#3a3a3c; --accent:#7d7aff; } }
+        :root { color-scheme: light dark; --bg:#f1f1f3; --card:#fff; --ink:#1d1d1f; --muted:#4c4c54;
+                --line:#e5e5ea; --accent:#ad4b1a; }
+        @media (prefers-color-scheme: dark) { :root { --bg:#141417; --card:#1f1f23; --ink:#f2f2f7;
+                --muted:#c9c9d1; --line:#3a3a3c; --accent:#f7a077; } }
         * { box-sizing: border-box; }
         body { margin:0; padding:28px 22px 40px; background:var(--bg); color:var(--ink);
                font: 15px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }

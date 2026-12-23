@@ -453,15 +453,15 @@ struct MacRootView: View {
             let counts = subtreeActiveCounts
             let allRows = ListHierarchy.rows(lists, collapsed: collapsed)
             // Strategy, Workforce, Schedule, Projects, Tasks, Content, Logs, then the user's own lists.
-            Section("Strategy") {
+            Section {
                 // The agents' reports (Morning Brief etc.), opened in the page window. First row.
                 Label(SidebarItem.updates.title, systemImage: SidebarItem.updates.symbol)
                     .badge(todaysUpdates)
                     .tag(SidebarSelection.category(.updates))
                 categoryRow(.goals, count: count(for: .goals))
                 categoryRow(.ideas, count: count(for: .ideas))
-            }
-            Section("Workforce") {
+            } header: { sectionHeader("Strategy") }
+            Section {
                 // Human Workforce (HR org chart, interns), Trainers (trainer directory), Agent Workforce
                 // (the Digital Workforce list: agents + org chart), the agents' scheduled jobs, then Hermes.
                 ForEach(Self.workforceRoots, id: \.self) { name in
@@ -487,36 +487,36 @@ struct MacRootView: View {
                 }
                 .buttonStyle(.plain)
                 .help("Switch to the Hermes desktop app")
-            }
-            Section("Schedule") {
+            } header: { sectionHeader("Workforce") }
+            Section {
                 categoryRow(.today, count: count(for: .today))
                 // Appointments grouped by day (it absorbed the old Upcoming view).
                 categoryRow(.appointments, count: count(for: .appointments))
                 categoryRow(.calendar, count: upcomingAppointmentCount)
-            }
+            } header: { sectionHeader("Schedule") }
             if let projects = rootList(Self.projectsRoot) {
                 let tree = Array(treeRows(projects, in: allRows).dropFirst())
-                Section("Projects") {
+                Section {
                     // The Projects folder's sub-lists sit directly under the header, one level up;
                     // the folder itself has no row.
                     ForEach(tree) { row in
                         listRows(row, depth: row.depth - 1, collapsed: collapsed, counts: counts)
                     }
                     .onMove { moveRows(tree, in: allRows, from: $0, to: $1) }
-                }
+                } header: { sectionHeader("Projects") }
             }
-            Section("Tasks") {
+            Section {
                 ForEach([SidebarItem.all, .pinned]) { categoryRow($0, count: count(for: $0)) }
-            }
-            Section("Content") {
+            } header: { sectionHeader("Tasks") }
+            Section {
                 categoryRow(.pages, count: count(for: .pages))
-            }
-            Section("Logs") {
+            } header: { sectionHeader("Content") }
+            Section {
                 // Every agent report that isn't a brief or weekly update (checks, scans, watchers,
                 // monitors), kept out of Updates. No badge, so it doesn't pull attention.
                 Label(SidebarItem.logs.title, systemImage: SidebarItem.logs.symbol)
                     .tag(SidebarSelection.category(.logs))
-            }
+            } header: { sectionHeader("Logs") }
             Section {
                 let mine = myListRows(allRows)
                 ForEach(mine) { row in
@@ -529,12 +529,12 @@ struct MacRootView: View {
                     showingNewList = true
                 } label: {
                     Label("New List…", systemImage: "plus.circle")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 .buttonStyle(.plain)
             } header: {
                 HStack(spacing: 4) {
-                    Text("My Lists")
+                    sectionHeader("My Lists")
                     Spacer(minLength: 0)
                     // One control that flips between collapsing and expanding every group.
                     if !collapsibleListIDs.isEmpty {
@@ -547,7 +547,7 @@ struct MacRootView: View {
                                   ? "arrow.down.right.and.arrow.up.left"
                                   : "arrow.up.left.and.arrow.down.right")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.secondaryText)
                                 .frame(width: 20, height: 18)
                                 .contentShape(Rectangle())
                         }
@@ -557,17 +557,22 @@ struct MacRootView: View {
                     }
                 }
             }
-            Section("Browse") {
+            Section {
                 categoryRow(.archive, count: archivedItems.count)
-            }
-            Section("Support") {
+            } header: { sectionHeader("Browse") }
+            Section {
                 ForEach(SidebarItem.support) { categoryRow($0, count: 0) }
-            }
+            } header: { sectionHeader("Support") }
         }
         .listStyle(.sidebar)
         // Wide max: nested lists indent deeply and long client names otherwise truncate.
-        .navigationSplitViewColumnWidth(min: 190, ideal: 230, max: 560)
-        .navigationTitle("Planner")
+        .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 560)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            LahLahWordmark()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+        }
+        .navigationTitle("LahLah Plan")
         .safeAreaInset(edge: .bottom, spacing: 0) { syncStatusRow }
         .alert(newListParent == nil ? "New List" : "New Sub-list", isPresented: $showingNewList) {
             TextField("Name", text: $newListName)
@@ -587,13 +592,21 @@ struct MacRootView: View {
         }
     }
 
+    /// The system's section headers are too faint to read at a glance.
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title.uppercased())
+            .font(.ll(size: 11, weight: .semibold))
+            .tracking(0.6)
+            .foregroundStyle(LL.muted)
+    }
+
     /// Compact iCloud sync indicator pinned under the sidebar.
-    /// "Planner 2.9 (58)": the version and build, shown at the bottom left of the sidebar.
+    /// "v3.1 (71)": the version and build, shown at the bottom left of the sidebar.
     private var appVersion: String {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
-        return "Planner \(version) (\(build))"
+        return "v\(version) (\(build))"
     }
 
     private var syncStatusRow: some View {
@@ -602,16 +615,16 @@ struct MacRootView: View {
                 .font(.system(size: 11))
                 .foregroundStyle(syncStatus.isOn ? Color.green : Color.orange)
             Text(syncStatus.label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
                 .lineLimit(1)
             Spacer(minLength: 4)
             Text(appVersion)
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(.tertiary)
+                .font(.ll(.caption2).monospacedDigit())
+                .foregroundStyle(Theme.faintText)
                 .lineLimit(1)
                 .fixedSize()
-                .help("Planner version (build)")
+                .help("LahLah Plan version (build)")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -635,7 +648,7 @@ struct MacRootView: View {
                 } label: {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .rotationEffect(.degrees(isCollapsed ? 0 : 90))
                         // A full-height hit area — the bare 9pt glyph was too small to click,
                         // so clicks fell through to row selection instead of collapsing.

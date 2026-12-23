@@ -84,7 +84,7 @@ struct TodoListView: View {
 
     private var navigationTitle: String {
         if section != .updates, case .list = filter, let list = currentList { return list.name }
-        return "Planner"
+        return "LahLah Plan"
     }
 
     /// Everything of this tab's kind (the tab never mixes to-dos and appointments).
@@ -342,7 +342,7 @@ struct TodoListView: View {
                     Text(groups.map { "“\($0.title)” (\($0.dayLabel))" }
                             .joined(separator: ", "))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 8)
@@ -429,7 +429,7 @@ struct TodoListView: View {
             if showsGrip {
                 Image(systemName: "line.3.horizontal")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Theme.faintText)
                     .accessibilityHidden(true)
             }
         }
@@ -484,7 +484,7 @@ struct TodoListView: View {
             if isThinking {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Drafting…").font(.footnote).foregroundStyle(.secondary)
+                    Text("Drafting…").font(.footnote).foregroundStyle(Theme.secondaryText)
                 }
             }
             // No per-add confirmation: the new row appearing in the list above IS the
@@ -498,7 +498,7 @@ struct TodoListView: View {
                         Image(systemName: "xmark").font(.caption2.weight(.bold))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .accessibilityLabel("Dismiss")
                 }
                 .transition(.opacity)

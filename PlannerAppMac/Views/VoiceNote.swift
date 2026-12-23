@@ -68,7 +68,7 @@ final class VoiceNote: ObservableObject {
 
     /// Words Whisper should spell right: list names first (clients, staff, agents), then agent names.
     private static func vocabulary() -> [String] {
-        var words = ["Planner", "Claude", "Codex", "Hermes", "OpenClaw", "Atlas", "Oracle", "Nova", "Helm", "Vesta",
+        var words = ["LahLah Plan", "LahLah", "Claude", "Codex", "Hermes", "OpenClaw", "Atlas", "Oracle", "Nova", "Helm", "Vesta",
                      "Mercury", "Muse", "Sage", "Sentinel", "Forge", "Ledger", "SWDA", "IBF", "WSQ", "TPQA", "ACLP"]
         let state = HermesBridge.workspaceURL.appendingPathComponent("planner-state.json")
         if let data = try? Data(contentsOf: state),
@@ -94,7 +94,7 @@ final class VoiceNote: ObservableObject {
             }
             return
         default:
-            notice("Allow the microphone for Planner in System Settings › Privacy & Security.")
+            notice("Allow the microphone for LahLah Plan in System Settings › Privacy & Security.")
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
             return
         }
@@ -300,7 +300,7 @@ struct VoiceNoteBar: View {
     @ViewBuilder private var content: some View {
         switch note.phase {
         case .recording:
-            Text(timeText).font(.callout.monospacedDigit().weight(.semibold))
+            Text(timeText).font(.ll(.callout, .semibold).monospacedDigit())
             VoiceWave(level: note.level)
             if note.locked {
                 Spacer(minLength: 4)
@@ -313,7 +313,7 @@ struct VoiceNoteBar: View {
                 sendButton
             } else {
                 Text(cancelled ? "Release to cancel" : "Release to send · ‹ slide to cancel")
-                    .font(.callout).foregroundStyle(cancelled ? Color.red : LahLah.muted)
+                    .font(.ll(.callout)).foregroundStyle(cancelled ? Color.red : LahLah.muted)
                     .lineLimit(1)
                     .offset(x: max(-60, min(0, drag.width / 2)))
                 Spacer(minLength: 0)
@@ -322,16 +322,16 @@ struct VoiceNoteBar: View {
             ProgressView().controlSize(.small)
             Text(note.modelReady ? "Writing your message to \(agentName)…"
                                  : "Getting the speech model ready (first time downloads about 600 MB)…")
-                .font(.callout.weight(.medium)).lineLimit(1)
+                .font(.ll(.callout, .medium)).lineLimit(1)
             Spacer(minLength: 0)
         case .message(let text):
             Image(systemName: "info.circle").foregroundStyle(LahLah.muted)
-            Text(text).font(.callout).foregroundStyle(LahLah.muted).lineLimit(2)
+            Text(text).font(.ll(.callout)).foregroundStyle(LahLah.muted).lineLimit(2)
             Spacer(minLength: 0)
         case .idle:
             VoiceWave(level: hovering ? 0.5 : 0.3, barCount: 9, maxHeight: 24)
             Text("Click the mic, talk to \(agentName), then Send · or hold to talk · or right ⌥")
-                .font(.system(size: 14, weight: .medium)).foregroundStyle(LahLah.muted)
+                .font(.ll(size: 14, weight: .medium)).foregroundStyle(LahLah.muted)
                 .lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 0)
         }
@@ -341,7 +341,7 @@ struct VoiceNoteBar: View {
     private var sendButton: some View {
         Button { note.stop(send: true) } label: {
             Label("Send", systemImage: "arrow.up")
-                .font(.callout.weight(.semibold))
+                .font(.ll(.callout, .semibold))
                 .labelStyle(.titleAndIcon)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)

@@ -29,11 +29,11 @@ struct FollowUpActionsView: View {
                     Image(systemName: expanded ? "chevron.down" : "chevron.right")
                     Label("Follow Up Actions", systemImage: "checklist")
                     if !actions.isEmpty {
-                        Text("(\(actions.count))").foregroundStyle(.secondary)
+                        Text("(\(actions.count))").foregroundStyle(Theme.secondaryText)
                     }
                     Spacer(minLength: 0)
                 }
-                .font(.caption.weight(.semibold))
+                .font(.ll(.caption, .semibold))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
@@ -48,19 +48,19 @@ struct FollowUpActionsView: View {
                                 task.toggleDone()
                             } label: {
                                 Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(task.isDone ? Theme.accent : .secondary)
+                                    .foregroundStyle(task.isDone ? Theme.accent : Theme.secondaryText)
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel(task.isDone ? "Restore follow-up \(task.title)" : "Complete follow-up \(task.title)")
                             Button { editingTask = task } label: {
                                 Text(task.title).strikethrough(task.isDone)
-                                    .foregroundStyle(task.isDone ? .secondary : .primary)
+                                    .foregroundStyle(task.isDone ? Theme.secondaryText : .primary)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel("Edit follow-up \(task.title)")
                             Text(task.isDone ? "Completed" : "In To-Do")
-                                .font(.caption2).foregroundStyle(.secondary)
+                                .font(.ll(.caption2)).foregroundStyle(Theme.secondaryText)
                         }
                     }
                     HStack(alignment: .bottom, spacing: 8) {
@@ -71,13 +71,13 @@ struct FollowUpActionsView: View {
                             .accessibilityLabel("Follow-up task for \(appointment.title)")
                             .accessibilityIdentifier("appointment.followUpTitle")
                         Button("Add to To-Do", action: add)
-                            .buttonStyle(.borderedProminent)
+                            .llButton(prominent: true)
                             .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityIdentifier("appointment.addFollowUp")
                     }
-                    if let saveError { Text(saveError).foregroundStyle(.red).font(.caption) }
+                    if let saveError { Text(saveError).foregroundStyle(.red).font(.ll(.caption)) }
                 }
-                .font(.callout)
+                .font(.ll(.callout))
                 .padding(.top, 6)
             }
         }

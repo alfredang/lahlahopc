@@ -18,18 +18,18 @@ struct AboutView: View {
 
                     // App card
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("Planner", systemImage: "checklist")
-                            .font(.title3.bold())
+                        Label("LahLah Plan", systemImage: "checklist")
+                            .font(.ll(.title3, .bold))
                         Text("An AI-assisted to-do and planner. Add tasks and appointments by typing or by voice — native speech-to-text plus on-device intelligence sorts them for you. Appointments appear in the built-in calendar, checked items auto-archive, and everything syncs to your personal iCloud.")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.secondaryText)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardSurface()
 
                     // Developer card
                     Text("DEVELOPER")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption, .semibold))
+                        .foregroundStyle(Theme.secondaryText)
                     VStack(alignment: .leading, spacing: 0) {
                         Label("Tertiary Infotech Academy Pte Ltd", systemImage: "building.2.fill")
                             .padding(.vertical, 14)
@@ -44,12 +44,12 @@ struct AboutView: View {
 
                     // Sync card
                     Text("DATA & SYNC")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption, .semibold))
+                        .foregroundStyle(Theme.secondaryText)
                     HStack {
                         Label("iCloud sync", systemImage: "icloud.fill")
                         Spacer()
-                        Text("Private database").foregroundStyle(.secondary)
+                        Text("Private database").foregroundStyle(Theme.secondaryText)
                     }
                     .cardSurface()
 
@@ -57,7 +57,7 @@ struct AboutView: View {
                     HStack {
                         Text("Version")
                         Spacer()
-                        Text(versionString).foregroundStyle(.secondary)
+                        Text(versionString).foregroundStyle(Theme.secondaryText)
                     }
                     .padding(.horizontal, 4)
                 }

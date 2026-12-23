@@ -69,7 +69,7 @@ struct ItemRow: View {
                 Button(action: onToggle) {
                     Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
                         .font(.title2)
-                        .foregroundStyle(item.isDone ? Theme.accent : .secondary)
+                        .foregroundStyle(item.isDone ? Theme.accent : Theme.secondaryText)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(item.isDone ? "Mark as not done" : "Mark as done")
@@ -78,20 +78,20 @@ struct ItemRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 let closed = (item.isDone && !item.isGoal) || item.isCancelled
                 Text(item.title)
-                    .font(.body)
+                    .font(.ll(.body))
                     .strikethrough(closed, color: .secondary)
-                    .foregroundStyle(closed ? .secondary : .primary)
+                    .foregroundStyle(closed ? Theme.secondaryText : .primary)
 
                 // One wrapping Text (not an HStack): on narrow rows it flows like prose
                 // instead of squeezing each label into a one-character-wide column.
                 caption
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.ll(.caption))
+                    .foregroundStyle(Theme.secondaryText)
 
                 // Own line so it never gets squeezed out of the caption row.
                 if !item.assignedTo.isEmpty {
                     Label(item.assignedTo, systemImage: "person.fill")
-                        .font(.caption.weight(.medium))
+                        .font(.ll(.caption, .medium))
                         .foregroundStyle(Theme.accent)
                 }
 
@@ -105,7 +105,7 @@ struct ItemRow: View {
                         #endif
                     } label: {
                         Label("Join meeting", systemImage: "video.fill")
-                            .font(.caption.weight(.semibold))
+                            .font(.ll(.caption, .semibold))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Theme.accent.opacity(0.15), in: Capsule())
@@ -125,7 +125,7 @@ struct ItemRow: View {
                         openPage(url)
                     } label: {
                         Label("Open page", systemImage: "globe")
-                            .font(.caption.weight(.semibold))
+                            .font(.ll(.caption, .semibold))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Theme.accent.opacity(0.15), in: Capsule())
@@ -143,7 +143,7 @@ struct ItemRow: View {
                         shownReport = report
                     } label: {
                         Label("Open page", systemImage: "doc.richtext")
-                            .font(.caption.weight(.semibold))
+                            .font(.ll(.caption, .semibold))
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .background(Theme.accent.opacity(0.15), in: Capsule())
@@ -157,8 +157,8 @@ struct ItemRow: View {
                 let notesPreview = PageLink.withoutLink(AppointmentComments.withoutComments(item.displayNotes))
                 if !notesPreview.isEmpty {
                     Text(notesPreview)
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
+                        .font(.ll(.caption))
+                        .foregroundStyle(Theme.faintText)
                         .lineLimit(2)
                 }
             }
@@ -236,15 +236,15 @@ struct ItemRow: View {
         VStack(alignment: .leading, spacing: 6) {
             if item.isDone {
                 Label("Completed", systemImage: "checkmark.circle")
-                    .font(.caption.weight(.semibold))
+                    .font(.ll(.caption, .semibold))
                     .foregroundStyle(Theme.accent)
             } else if item.isCancelled {
                 HStack(spacing: 10) {
                     Label("Cancelled", systemImage: "xmark.circle")
-                        .font(.caption.weight(.semibold))
+                        .font(.ll(.caption, .semibold))
                         .foregroundStyle(.red)
                     Button("Undo") { setCancelled(false) }
-                        .font(.caption)
+                        .font(.ll(.caption))
                         .buttonStyle(.borderless)
                         .accessibilityLabel("Undo cancelled")
                         .accessibilityIdentifier("appointment.undoCancelled")
@@ -253,12 +253,12 @@ struct ItemRow: View {
                 // Once he has replied, the question is answered — stop shouting it.
                 if item.comments.isEmpty {
                     Label("Did this happen?", systemImage: "questionmark.circle")
-                        .font(.caption.weight(.semibold))
+                        .font(.ll(.caption, .semibold))
                         .foregroundStyle(Color.orange)
                 } else {
                     Label("Replied — tick it if it did happen", systemImage: "checkmark.bubble")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption, .semibold))
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 // One row when they fit, two on a narrower row, stacked on a narrow iPhone.
                 ViewThatFits(in: .horizontal) {
@@ -284,11 +284,11 @@ struct ItemRow: View {
                             .foregroundStyle(Theme.accent)
                         (Text("\(agent): ").fontWeight(.semibold).foregroundColor(Theme.accent)
                             + Text(comment.text).foregroundColor(.primary)
-                            + Text("  \(comment.stamp)").foregroundColor(.secondary))
+                            + Text("  \(comment.stamp)").foregroundColor(Theme.secondaryText))
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
                     }
-                    .font(.caption)
+                    .font(.ll(.caption))
                     .padding(.horizontal, 8).padding(.vertical, 5)
                     .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
                 } else {
@@ -296,9 +296,9 @@ struct ItemRow: View {
                         Image(systemName: "text.bubble")
                             .foregroundStyle(Theme.accent)
                         Text(comment.text).foregroundStyle(.primary)
-                            + Text("  \(comment.stamp)").foregroundStyle(.tertiary)
+                            + Text("  \(comment.stamp)").foregroundStyle(Theme.faintText)
                     }
-                    .font(.caption)
+                    .font(.ll(.caption))
                 }
             }
             #if os(macOS)
@@ -315,7 +315,7 @@ struct ItemRow: View {
             Label("Yes, it happened", systemImage: "checkmark")
                 .labelStyle(.titleAndIcon)
                 .lineLimit(1)
-                .font(.caption.weight(.semibold))
+                .font(.ll(.caption, .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Theme.accent.opacity(0.15), in: Capsule())
                 .foregroundStyle(Theme.accent)
@@ -329,7 +329,7 @@ struct ItemRow: View {
             Label("Cancelled", systemImage: "xmark")
                 .labelStyle(.titleAndIcon)
                 .lineLimit(1)
-                .font(.caption.weight(.semibold))
+                .font(.ll(.caption, .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Color.red.opacity(0.12), in: Capsule())
                 .foregroundStyle(.red)
@@ -343,7 +343,7 @@ struct ItemRow: View {
             Label("Rescheduled", systemImage: "calendar.badge.clock")
                 .labelStyle(.titleAndIcon)
                 .lineLimit(1)
-                .font(.caption.weight(.semibold))
+                .font(.ll(.caption, .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Color.orange.opacity(isRescheduling ? 0.25 : 0.12), in: Capsule())
                 .foregroundStyle(.orange)
@@ -357,7 +357,7 @@ struct ItemRow: View {
             Label("Reply / comment", systemImage: "text.bubble")
                 .labelStyle(.titleAndIcon)
                 .lineLimit(1)
-                .font(.caption.weight(.semibold))
+                .font(.ll(.caption, .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Color.secondary.opacity(isCommenting ? 0.25 : 0.12), in: Capsule())
                 .foregroundStyle(.primary)
@@ -376,7 +376,7 @@ struct ItemRow: View {
                 .accessibilityLabel("Comment on \(item.title)")
                 .accessibilityIdentifier("appointment.commentText")
             Button("Post", action: postComment)
-                .buttonStyle(.borderedProminent)
+                .llButton(prominent: true)
                 .disabled(commentDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("appointment.postComment")
             Button("Cancel") {
@@ -385,7 +385,7 @@ struct ItemRow: View {
             }
             .buttonStyle(.borderless)
         }
-        .font(.callout)
+        .font(.ll(.callout))
         .tint(Theme.accent)
     }
 
@@ -395,14 +395,14 @@ struct ItemRow: View {
                        displayedComponents: [.date, .hourAndMinute])
                 .accessibilityIdentifier("appointment.rescheduleDate")
             Button("Move", action: confirmReschedule)
-                .buttonStyle(.borderedProminent)
+                .llButton(prominent: true)
                 .accessibilityIdentifier("appointment.confirmReschedule")
             Button("Close") {
                 withAnimation { isRescheduling = false }
             }
             .buttonStyle(.borderless)
         }
-        .font(.callout)
+        .font(.ll(.callout))
         .tint(Theme.accent)
     }
 
@@ -484,12 +484,12 @@ struct ItemRow: View {
                 ProgressView().controlSize(.mini)
                 Text("\(AppointmentAgent.agentName) is checking the next move…")
             }
-            .font(.caption.italic())
-            .foregroundStyle(.secondary)
+            .font(.ll(.caption).italic())
+            .foregroundStyle(Theme.secondaryText)
         } else if let note = agent.failed[item.id], item.unansweredComment != nil {
             Text(note)
-                .font(.caption.italic())
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption).italic())
+                .foregroundStyle(Theme.secondaryText)
         }
     }
     #endif

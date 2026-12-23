@@ -16,11 +16,11 @@ struct MacAgentChatView: View {
             HStack(spacing: 10) {
                 Image(systemName: "bubble.left.and.bubble.right.fill").foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Chat with \(agent.displayName)").font(.headline)
-                    Text(agent.title).font(.caption).foregroundStyle(.secondary)
+                    Text("Chat with \(agent.displayName)").font(.ll(.headline))
+                    Text(agent.title).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                 }
                 Spacer()
-                Text(agent.modelName).font(.caption).foregroundStyle(.secondary)
+                Text(agent.modelName).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             }
             .padding(16)
             Divider()
@@ -30,14 +30,14 @@ struct MacAgentChatView: View {
                         if chat.messages.isEmpty {
                             VStack(alignment: .leading, spacing: 12) {
                                 Text("Discuss your plans with \(agent.displayName).")
-                                    .font(.title3.weight(.semibold))
+                                    .font(.ll(.title3, .semibold))
                                 Text("This conversation is saved separately from your chats with other agents.")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.secondaryText)
                                 if agent.id == "oracle" {
                                     Button("Explore business opportunities with Adecco") {
                                         chat.send("What business opportunities could we explore with Adecco? Compare realistic options and recommend the best next move and what I should say.")
                                     }
-                                    .buttonStyle(.bordered)
+                                    .llButton()
                                 }
                             }
                             .padding(.vertical, 24)
@@ -48,13 +48,13 @@ struct MacAgentChatView: View {
                         if chat.isReplying {
                             HStack(spacing: 8) {
                                 ProgressView().controlSize(.small)
-                                Text("\(agent.displayName) is replying…").foregroundStyle(.secondary)
+                                Text("\(agent.displayName) is replying…").foregroundStyle(Theme.secondaryText)
                                 if chat.canStop { Button("Stop") { chat.stop() }.buttonStyle(.borderless) }
                             }
                             .id("replying")
                         }
                         if let error = chat.error {
-                            Text(error).font(.callout).foregroundStyle(.red)
+                            Text(error).font(.ll(.callout)).foregroundStyle(.red)
                         }
                     }
                     .padding(18)
@@ -71,13 +71,13 @@ struct MacAgentChatView: View {
             Divider()
             HStack(alignment: .bottom, spacing: 10) {
                 TextEditor(text: $draft)
-                    .font(.body)
+                    .font(.ll(.body))
                     .scrollContentBackground(.hidden)
                     .frame(height: 56)
                     .overlay(alignment: .topLeading) {
                         if draft.isEmpty {
                             Text("Message \(agent.displayName)…")
-                                .foregroundStyle(.tertiary).padding(.top, 3).padding(.leading, 5)
+                                .foregroundStyle(Theme.faintText).padding(.top, 3).padding(.leading, 5)
                                 .allowsHitTesting(false)
                         }
                     }
@@ -111,7 +111,7 @@ struct MacAgentChatView: View {
         return HStack {
             if isUser { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 6) {
-                Text(isUser ? "You" : agent.displayName).font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+                Text(isUser ? "You" : agent.displayName).font(.ll(.caption, .semibold)).foregroundStyle(Theme.accent)
                 if isUser {
                     Text(message.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 } else {
@@ -119,7 +119,7 @@ struct MacAgentChatView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if message.status == "failed" {
-                    Text(message.error ?? "Couldn't reply just now.").font(.caption).foregroundStyle(.red)
+                    Text(message.error ?? "Couldn't reply just now.").font(.ll(.caption)).foregroundStyle(.red)
                     Button("Retry") { chat.retry(message) }.disabled(chat.isReplying)
                 }
             }
@@ -174,7 +174,7 @@ private struct ChatMarkdown: View {
                                 GridRow {
                                     ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
                                         Text((try? AttributedString(markdown: cell)) ?? AttributedString(cell))
-                                            .font(.callout).fontWeight(index == 0 ? .semibold : .regular)
+                                            .font(.ll(.callout)).fontWeight(index == 0 ? .semibold : .regular)
                                             .frame(minWidth: 120, maxWidth: 200, alignment: .topLeading)
                                     }
                                 }

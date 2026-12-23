@@ -27,7 +27,7 @@ struct VoiceCaptureView: View {
 
                 Text(promptText)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 32)
 
@@ -59,7 +59,7 @@ struct VoiceCaptureView: View {
             if speech.transcript.isEmpty {
                 Text(speech.isListening ? "Listening…" : "Tap the mic and speak")
                     .font(.title3)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             } else {
                 Text("\u{201C}\(speech.transcript)\u{201D}")
                     .font(.title2.weight(.medium))
@@ -81,7 +81,7 @@ struct VoiceCaptureView: View {
                 Label(date.formatted(.dateTime.weekday().month().day().hour().minute()),
                       systemImage: "clock")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

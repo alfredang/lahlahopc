@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Planner</string>
+	<string>LahLah Plan</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,15 +25,15 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Planner syncs your appointments with the calendar you choose: they are added there, and that calendar's events appear in Planner.</string>
+	<string>LahLah Plan syncs your appointments with the calendar you choose: they are added there, and that calendar's events appear in LahLah Plan.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Planner adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
+	<string>LahLah Plan adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>Planner adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
+	<string>LahLah Plan adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Planner uses the microphone so you can add tasks and appointments by voice.</string>
+	<string>LahLah Plan uses the microphone so you can add tasks and appointments by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Planner uses speech recognition to turn what you say into to-do items and appointments.</string>
+	<string>LahLah Plan uses speech recognition to turn what you say into to-do items and appointments.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -69,7 +69,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Planner Item</string>
+			<string>LahLah Plan Item</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.tertiaryinfotech.plannerapp.item</string>
 			<key>UTTypeTagSpecification</key>

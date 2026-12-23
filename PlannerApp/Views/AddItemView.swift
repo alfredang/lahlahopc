@@ -73,8 +73,8 @@ struct AddItemView: View {
                     // TextEditor with our own placeholder overlay instead.
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Notes (optional)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .font(.ll(.caption))
+                            .foregroundStyle(Theme.secondaryText)
                             .padding(.bottom, 4)
                         ZStack(alignment: .topLeading) {
                             TextEditor(text: $notes)
@@ -82,11 +82,11 @@ struct AddItemView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .multilineTextAlignment(.leading)
                                 .scrollContentBackground(.hidden)
-                                .font(.body)
+                                .font(.ll(.body))
                             if notes.isEmpty {
                                 // Placeholder — hit-testing off so taps reach the editor.
                                 Text("Add any details…")
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(Theme.faintText)
                                     .padding(.top, 8)
                                     .padding(.leading, 5)
                                     .allowsHitTesting(false)
@@ -108,7 +108,7 @@ struct AddItemView: View {
                     Section {
                         EmptyView()
                     } footer: {
-                        Text("Say what the idea is. Planner on your Mac researches it and adds a page with recommendations, caveats and how to implement it.")
+                        Text("Say what the idea is. LahLah Plan on your Mac researches it and adds a page with recommendations, caveats and how to implement it.")
                     }
                 } else if kind == .goal {
                     // A goal's date is a target ("by 2027") — a day, no time.
@@ -119,7 +119,7 @@ struct AddItemView: View {
                                 .datePickerStyle(.compact)
                         }
                     } footer: {
-                        Text("Goals show under Goals only — not in To-Do, Upcoming or reminders. Planner on your Mac researches each one into a page with competitor analysis, a strategy plan and steps to implement. Mark one achieved when it's done; it stays on the list.")
+                        Text("Goals show under Goals only — not in To-Do, Upcoming or reminders. LahLah Plan on your Mac researches each one into a page with competitor analysis, a strategy plan and steps to implement. Mark one achieved when it's done; it stays on the list.")
                     }
                 } else {
                     Section {

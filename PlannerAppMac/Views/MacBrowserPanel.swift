@@ -48,7 +48,7 @@ final class AgentBrowser: NSObject, ObservableObject, Identifiable, WKNavigation
     /// Window title: the page's title, else its host or file name.
     var tabTitle: String {
         if !pageTitle.isEmpty { return pageTitle }
-        guard hasPage, let url = webView.url else { return "Planner Pages" }
+        guard hasPage, let url = webView.url else { return "LahLah Plan Pages" }
         return url.isFileURL ? url.lastPathComponent : (url.host ?? url.absoluteString)
     }
 
@@ -532,7 +532,7 @@ struct MacBrowserPanel: View {
                 .help(browser.isLoading ? "Stop" : "Reload")
             TextField("Search or enter a URL or file path", text: $browser.addressText)
                 .textFieldStyle(.roundedBorder)
-                .font(.caption)
+                .font(.ll(.caption))
                 .onSubmit { browser.open(typed: browser.addressText) }
             reportsMenu
             Button {
@@ -541,7 +541,7 @@ struct MacBrowserPanel: View {
                 .disabled(!browser.hasPage).help("Open in Safari")
         }
         .buttonStyle(.borderless)
-        .font(.system(size: 11))
+        .font(.ll(size: 11))
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
     }
@@ -572,21 +572,21 @@ struct MacBrowserPanel: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Reports")
-                    .font(.headline)
+                    .font(.ll(.headline))
                 if main.reports.isEmpty {
                     Text("Reports your agents publish appear here. Report links you click in the agent panel open in this window too.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.callout))
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(main.reports.prefix(20)) { report in
                     Button { browser.open(report: report) } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(report.displayTitle).font(.callout.weight(.semibold))
+                            Text(report.displayTitle).font(.ll(.callout, .semibold))
                             if let line = [report.agent, report.date].compactMap({ $0 }).joined(separator: " · ").nonEmpty {
-                                Text(line).font(.caption).foregroundStyle(.secondary)
+                                Text(line).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                             }
                             if let summary = report.summary {
-                                Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                Text(summary).font(.ll(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(2)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -624,7 +624,8 @@ enum PageWindow {
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.contentViewController = NSHostingController(
-            rootView: MacBrowserPanel(browser: browser).frame(minWidth: 480, minHeight: 360))
+            rootView: MacBrowserPanel(browser: browser).environment(\.font, .ll(.body))
+                .frame(minWidth: 480, minHeight: 360))
         window.setFrameAutosaveName("PlannerPageWindow")
         if !window.setFrameUsingName("PlannerPageWindow") { window.center() }
         window.title = browser.tabTitle

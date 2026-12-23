@@ -1,4 +1,4 @@
-# Tertiary Planner — AI To-Do & Planner for iOS & macOS
+# LahLah Plan — AI To-Do & Planner for iOS & macOS
 
 A native iOS + macOS app for managing **to-dos and appointments by voice or touch**. Speak
 naturally — *"Lunch with Sam tomorrow at 1pm"* — and on-device intelligence turns it into a
@@ -11,21 +11,21 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   <img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/en-us?releaseDate=1751500800" alt="Download on the App Store" height="54">
 </a>
 &nbsp;
-<a href="https://github.com/alfredang/plannerapp/releases/latest/download/Planner.dmg">
+<a href="https://github.com/alfredang/lahlahplanapp/releases/latest/download/Planner.dmg">
   <img src="https://img.shields.io/badge/%EF%A3%BF%20Download%20for%20Mac-DMG-2C2C2C?style=for-the-badge" alt="Download for Mac (DMG)" height="54">
 </a>
 
 > **iPhone / iPad:** get it on the
 > [App Store](https://apps.apple.com/app/tertiary-planner/id6785397240).
-> **Mac:** [download the DMG](https://github.com/alfredang/plannerapp/releases/latest/download/Planner.dmg),
-> open it, and drag **Planner** onto **Applications** — no App Store needed. Both apps sync
+> **Mac:** [download the DMG](https://github.com/alfredang/lahlahplanapp/releases/latest/download/Planner.dmg),
+> open it, and drag the app onto **Applications** — no App Store needed. Both apps sync
 > through the same private iCloud database.
 
-![Tertiary Planner — month calendar with appointments written into each day](screenshot.png)
+![LahLah Plan — month calendar with appointments written into each day](screenshot.png)
 
 ## Features
 
-- 🗓️ **One Planner page, two tabs** — **To-Do** (All Tasks · Pinned Tasks) and **Appointment**
+- 🗓️ **One LahLah Plan page, two tabs** — **To-Do** (All Tasks · Pinned Tasks) and **Appointment**
   (Today · Upcoming) sit as top tabs on a single page, so a list never mixes the two kinds.
 - ⏭️ **Upcoming, by date** — everything with a date, broken down into **Today**, **Tomorrow**
   and each day after, with anything overdue gathered on top. On the Mac, **Appointments**
@@ -60,7 +60,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   place and meeting link as a card to check — say *"add this to appointment"* (with the
   screenshot or after it) or tap **Add**. Follow-ups like *"make it 4pm"* change the draft; the
   classic form is one tap away. Added appointments go to your ticked calendars and the Mac.
-- 💬 **Capture bar** — a chatbot-style bar at the bottom of the Planner: type or dictate what
+- 💬 **Capture bar** — a chatbot-style bar at the bottom of the LahLah Plan: type or dictate what
   you need and the assistant drafts a nicely worded entry and saves it instantly; the new row
   is the feedback, and the toolbar Undo takes it back.
 - 🍎 **Apple Intelligence on-device** — on iOS/macOS 26+ devices with the system model, the
@@ -113,15 +113,15 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   above the rest, and the **Pinned** view collects them.
 - 🗑️ **Delete from the Calendar** — on iPhone, swipe an appointment left in the month view or
   the list and tap **Delete**; on Mac, click the trash icon at the top right of the appointment
-  (or right-click ▸ Delete…) and confirm. It leaves Planner on every device; the event in your
+  (or right-click ▸ Delete…) and confirm. It leaves LahLah Plan on every device; the event in your
   Google or Apple calendar is left as it is.
 - 👤 **Delegate with Assign to** — put someone's name on an item and it leaves your queue:
   the smart views show only your own work (unassigned, or assigned to you), while that
   person's list shows theirs. Set who "you" are in Settings ▸ Me.
 - 📆 **Two-way Calendar sync** — keep appointments in step with the calendars you tick (for
   example a personal and a work Google account added in iOS Settings): each appointment is
-  copied to all of them, and events from any of them come into Planner. Classes are read-only:
-  Planner shows them but never creates, copies or edits a class event (classes and their Meet
+  copied to all of them, and events from any of them come into LahLah Plan. Classes are read-only:
+  LahLah Plan shows them but never creates, copies or edits a class event (classes and their Meet
   links come only from the training system). Google Meet links are kept exactly as they are; a
   copy never gets a new Meet. EventKit only, off until enabled.
 - ❓ **"Did this happen?"** — an appointment that's over but never ticked asks instead of
@@ -130,7 +130,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   appointment and its calendar event, and notes where it moved from. A comment opens right under the
   row, is saved in the appointment's notes and syncs to every device. On the Mac, **Atlas**
   (the Digital Workforce schedule agent) answers each comment on the spot: it checks Gmail,
-  Calendar and Planner, says what to do next and saves any message as an unsent Gmail draft.
+  Calendar and LahLah Plan, says what to do next and saves any message as an unsent Gmail draft.
   Its answer appears under your comment on the iPhone too.
 - ✅ **Follow-up actions** — add follow-up to-dos straight from an appointment; they show
   under it and in your To-Do queue.
@@ -139,30 +139,28 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
 - ☁️ **iCloud sync** — SwiftData + CloudKit mirrors your data to your private iCloud database
   across iPhone, iPad and Mac, with a live sync status, last-sync time and **Sync Now** in
   Settings, plus a refresh button on the iPhone Calendar and report pages and pull-to-refresh
-  on the Planner, Calendar and Updates tabs. The Calendar shows when the phone last synced, so stale data is easy to spot.
+  on the LahLah Plan, Calendar and Updates tabs. The Calendar shows when the phone last synced, so stale data is easy to spot.
 - 🖥 **macOS desktop edition** — a two-column Mac app that opens on the **Calendar**. The sidebar is grouped
   into sections: **Strategy** (Updates, Goals, Ideas), **Workforce** (Human Workforce, Trainers,
   Agent Workforce, Agent Jobs, Hermes Agent), **Schedule** (Today, Appointments, Calendar),
   **Projects** (each project folder), **Tasks** (To-Do, Pinned), **Content**
   (Pages), **Logs**, then your own lists; the item list with the capture bar is on the right. Distributed as a
-  [DMG](https://github.com/alfredang/plannerapp/releases/latest/download/Planner.dmg); build it
+  [DMG](https://github.com/alfredang/lahlahplanapp/releases/latest/download/Planner.dmg); build it
   yourself with `./scripts/build-macos-dmg.sh`.
 - 💚 **WhatsApp digests (Mac)** — today's appointments at 8 am and tomorrow's at 3 pm (times
   adjustable), sent automatically through the Hermes WhatsApp bridge or opened in WhatsApp
   for you to send. Set the recipient number in Settings — none is built in.
-- 🤖 **Agent terminal (Mac)** — a collapsible right-hand panel (⌥⌘T) embeds real terminals
-  ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm)) with one tab per agent —
-  **Claude Code, Codex, [Hermes Agent](https://hermes-agent.nousresearch.com) and OpenClaw**.
-  One agent is active at a time: its tab lights up green and the others are grey. Every launch
-  of Planner starts each agent on a new session; selecting another tab stops the active agent,
-  and coming back to one later resumes the session it had. Claude Code is the default and runs the latest Sonnet; Codex runs the latest Terra
-  model. Each tab has **New Session** and **History** buttons. Ask an agent in plain language —
-  *"add buy milk tomorrow"*, *"move the n8n task to AI-LMS-TMS"*, *"mark it done"* — and it
-  edits your planner through a local command bridge (a file inbox the open window answers),
-  reading live state from an auto-maintained JSON snapshot. **The agent cannot delete your
-  data by default:** `delete` archives instead and deleting a list is refused; opt in via
-  Settings ▸ Agent safety. A voice-note bar under the terminal sends what you say to the
-  agent in front.
+- 🤖 **Agent panel (Mac)** — a collapsible right-hand panel (⌥⌘T), laid out like LahLah Video's,
+  with a switch for **Claude Code, Codex, [Hermes Agent](https://hermes-agent.nousresearch.com)
+  and OpenClaw**. Claude Code and Codex are chats: activity ticks as they work, **New chat** and
+  earlier chats, **Full access** or **Ask only**, a model menu and a mic. A header button switches
+  them to their terminal interface; Hermes and OpenClaw are real terminals
+  ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm)). Ask in plain language —
+  *"add buy milk tomorrow"*, *"move the n8n task to AI-LMS-TMS"*, *"mark it done"* — and the agent
+  edits your plan through a local command bridge (a file inbox the open window answers), reading
+  live state from an auto-maintained JSON snapshot. **The agent cannot delete your data by
+  default:** `delete` archives instead and deleting a list is refused; opt in via
+  Settings ▸ Agent safety. Speak with LahLah Voice, or hold right ⌥.
 - 📰 **Updates and Logs (iPhone + Mac)** — **Updates** holds only the briefs and weekly updates
   you act on (Morning Brief, Business Brief, and the weekly strategy, project, HR and AI-news
   updates); every other agent report is in **Logs** so it doesn't distract. On iPhone these are the
@@ -176,7 +174,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   schedule and model and a chat button; full-screen window; a who-owns-what table below), a chat with any agent, and an **Agent Jobs** view of every background job on the Mac
   (the Digital Workforce scheduler, Hermes and OpenClaw cron, WhatsApp reminders). Each agent shows
   with its role, e.g. **Atlas CSO**, **Muse CMO**. Reports, item pages and claude.ai artifacts open
-  in Planner's own page window, where report Reply boxes work.
+  in LahLah Plan's own page window, where report Reply boxes work.
 - 👥 **Human Workforce and Trainers (Mac only)** — opening **Human Workforce** shows a horizontal
   staff and intern org chart, and **Trainers** a concise trainer directory (sorted by recent
   classes, with certification and skill tags and search). Every staff member, intern and trainer has
@@ -198,7 +196,8 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
 ![XcodeGen](https://img.shields.io/badge/XcodeGen-project.yml-2C2C2C)
 
 - **UI:** SwiftUI, Human Interface Guidelines, SF Symbols, Dynamic Type; user-selectable
-  Light/Dark/System appearance and accent colour.
+  Light/Dark/System appearance and accent colour. The Mac app follows the LahLah family design
+  and sets its type in [Inter](https://rsms.me/inter/); the iPhone app uses the system font.
 - **Persistence & sync:** SwiftData with automatic CloudKit mirroring (private database).
 - **Voice:** `SFSpeechRecognizer` + `AVAudioEngine` (prefers on-device recognition); the audio
   engine is created lazily so no microphone prompt appears until dictation is actually used.
@@ -212,7 +211,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
 - **Notifications:** `UserNotifications` local alerts only — advance reminders, the morning
   summary and per-appointment alerts, kept under iOS's 64-pending-request limit.
 - **Project:** generated from `project.yml` via [XcodeGen](https://github.com/yonaskolb/XcodeGen).
-  The app icons are drawn by `scripts/icon/make_icon.py` (Pillow).
+  The app icons are drawn by `scripts/icon/make_icon.swift`.
 
 ## Architecture
 
@@ -245,7 +244,7 @@ PlannerApp/                             — iOS app + code shared with the Mac t
 │               DuplicateAudit.swift    — same-list, same-title, same-day duplicate detection
 │               ModelUndoSupport.swift  — system undo/redo for all SwiftData changes
 ├── Theme/      Theme.swift             — colour tokens, accent themes, appearance choice
-└── Views/      MainTabView, TodoListView (Planner: To-Do | Appointment), CalendarView
+└── Views/      MainTabView, TodoListView (LahLah Plan: To-Do | Appointment), CalendarView
                 (month grid + list), ArchiveView, AddItemView, ListsManagerView
                 (+ ListDetailView), RemindersSettingsView (Settings), ItemRow,
                 FollowUpActionsView, UpdatesView,
@@ -336,6 +335,8 @@ capture (transcription prefers Apple's on-device engine), **Notifications** for 
 and today's-appointment alerts, and **Calendar** access only if you turn on calendar mirroring.
 
 ## Acknowledgements
+
+- [Inter](https://github.com/rsms/inter) typeface (SIL Open Font License, in `PlannerAppMac/Fonts`)
 
 Developed by **Tertiary Infotech Academy Pte Ltd** — [tertiaryinfotech.com](https://www.tertiaryinfotech.com)
 

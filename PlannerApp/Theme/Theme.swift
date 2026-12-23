@@ -14,32 +14,58 @@ enum Theme {
     static let rowShape  = RoundedRectangle(cornerRadius: 14, style: .continuous)
 
     // Calendar colours (iPhone month grid and Mac calendar pane).
+    // Text colours are deep on light and pale on dark, so each reads at 6:1 or better on its fill.
     /// Appointment checked off: blue text on a light blue chip.
-    static let calendarDone = Color.blue
+    static let calendarDone = dynamic(0x08468F, 0xA8CCFF)
     /// Appointment over without being checked off: red text on a light red chip.
-    static let calendarMissed = Color.red
+    static let calendarMissed = dynamic(0x9C1208, 0xFFB8B0)
     /// Singapore public holiday: purple day number and name on a yellow day cell.
-    static let holidayText = Color.purple
-    static let holidayFill = Color.yellow.opacity(0.3)
+    static let holidayText = dynamic(0x6E178F, 0xF0C8FF)
+    static let holidayFill = dynamic(0xFFD60A, 0xFFD60A, lightAlpha: 0.26, darkAlpha: 0.13)
+
+    /// Secondary and quietest text. The system's `.secondary` and `.tertiary` greys wash out;
+    /// these stay at 5.5:1 or better on the app's surfaces.
+    static let secondaryText = dynamic(0x45454D, 0xC9C9D1)
+    static let faintText = dynamic(0x63636C, 0xA6A6B0)
+
+    /// A colour with its own light and dark value (0xRRGGBB).
+    static func dynamic(_ light: Int, _ dark: Int, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {
+        func parts(_ isDark: Bool) -> (CGFloat, CGFloat, CGFloat, CGFloat) {
+            let hex = isDark ? dark : light
+            return (CGFloat((hex >> 16) & 0xFF) / 255, CGFloat((hex >> 8) & 0xFF) / 255,
+                    CGFloat(hex & 0xFF) / 255, isDark ? darkAlpha : lightAlpha)
+        }
+        #if os(macOS)
+        return Color(nsColor: NSColor(name: nil) { appearance in
+            let c = parts(appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
+            return NSColor(srgbRed: c.0, green: c.1, blue: c.2, alpha: c.3)
+        })
+        #else
+        return Color(uiColor: UIColor { traits in
+            let c = parts(traits.userInterfaceStyle == .dark)
+            return UIColor(red: c.0, green: c.1, blue: c.2, alpha: c.3)
+        })
+        #endif
+    }
 
     /// Text colour for an appointment chip: blue when done, red when missed, grey when cancelled.
     static func appointmentText(done: Bool, cancelled: Bool, missed: Bool) -> Color {
         if done { return calendarDone }
-        if cancelled { return .secondary }
+        if cancelled { return secondaryText }
         return missed ? calendarMissed : .primary
     }
 
     /// Fill behind an appointment chip, matching `appointmentText`.
     static func appointmentFill(done: Bool, missed: Bool) -> Color {
-        if done { return calendarDone.opacity(0.12) }
-        return missed ? calendarMissed.opacity(0.15) : accent.opacity(0.2)
+        if done { return calendarDone.opacity(0.14) }
+        return missed ? calendarMissed.opacity(0.16) : accent.opacity(0.22)
     }
 }
 
-/// Accent colour choices. `indigo` is the original asset-catalog colour (with its tuned
-/// dark-mode variant); the rest are system colours, which adapt to dark mode themselves.
+/// Accent colour choices. `ember` is the LahLah family colour (the asset-catalog accent) and
+/// the default; `indigo` is the old Planner colour; the rest are system colours.
 enum AccentTheme: String, CaseIterable, Identifiable {
-    case indigo, red, blue, green, orange, purple, pink, teal
+    case ember, indigo, red, blue, green, orange, purple, pink, teal
 
     static let storageKey = "accentTheme"
 
@@ -48,7 +74,8 @@ enum AccentTheme: String, CaseIterable, Identifiable {
 
     var color: Color {
         switch self {
-        case .indigo: return Color("AccentColor")
+        case .ember:  return Color("AccentColor")
+        case .indigo: return .indigo
         case .red:    return .red
         case .blue:   return .blue
         case .green:  return .green
@@ -60,7 +87,7 @@ enum AccentTheme: String, CaseIterable, Identifiable {
     }
 
     static var current: AccentTheme {
-        UserDefaults.standard.string(forKey: storageKey).flatMap(AccentTheme.init) ?? .indigo
+        UserDefaults.standard.string(forKey: storageKey).flatMap(AccentTheme.init) ?? .ember
     }
 }
 

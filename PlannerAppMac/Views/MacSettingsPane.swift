@@ -43,9 +43,9 @@ struct MacSettingsPane: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: appearanceModeRaw) { AppearanceController.shared.defaultDidChange() }
-                Text("Planner starts in this mode; System follows the Mac's appearance. The sun/moon button in the toolbar (⇧⌘D) flips Light ↔ Dark for the current session.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Text("LahLah Plan starts in this mode; System follows the Mac's appearance. The sun/moon button in the toolbar (⇧⌘D) flips Light ↔ Dark for the current session.")
+                    .font(.ll(.caption))
+                    .foregroundStyle(Theme.secondaryText)
             }
 
             Section("Calendar") {
@@ -63,8 +63,8 @@ struct MacSettingsPane: View {
             Section("Me") {
                 TextField("My name", text: $ownerName)
                 Text("Used by the smart views (To-Do, Pinned, Today): they show only your own work — items assigned to this name, plus anything unassigned. Items assigned to someone else appear in their list instead.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.ll(.caption))
+                    .foregroundStyle(Theme.secondaryText)
             }
 
             Section("Maintenance") {
@@ -79,8 +79,8 @@ struct MacSettingsPane: View {
                 }
                 Text(backfilled.map { "Assigned \($0) item\($0 == 1 ? "" : "s") to their list owners." }
                      ?? "Items captured inside someone's list before the assistant filled in “Assign to” have no assignee, so they never show up in that person's queue. This fills the blank ones from the list they're in; names you typed yourself are never overwritten.")
-                    .font(.caption)
-                    .foregroundStyle(backfilled != nil ? .green : .secondary)
+                    .font(.ll(.caption))
+                    .foregroundStyle(backfilled != nil ? .green : Theme.secondaryText)
             }
 
             Section("Agent safety") {
@@ -88,8 +88,8 @@ struct MacSettingsPane: View {
                 Text(allowsAgentDeletion
                      ? "The agent can permanently delete items and lists. Deleting a list orphans the items inside it."
                      : "The agent cannot delete anything. “Delete” archives the item instead (restore it from Archive), and deleting a list is refused. Recommended.")
-                    .font(.caption)
-                    .foregroundStyle(allowsAgentDeletion ? .orange : .secondary)
+                    .font(.ll(.caption))
+                    .foregroundStyle(allowsAgentDeletion ? .orange : Theme.secondaryText)
             }
 
             Section("Agent terminal panel") {
@@ -101,8 +101,8 @@ struct MacSettingsPane: View {
                 }
                 .pickerStyle(.inline)
                 Text("The agent CLI must be on your PATH (e.g. ~/.local/bin). Only one agent runs at a time: the one in front starts at launch, and selecting another tab stops it and resumes the chosen agent. Each tab has New Session and History buttons. Claude Code runs the latest Sonnet, Codex the latest Terra. Pages open in their own window. Shortcut: ⌥⌘T toggles the panel; drag its divider to resize.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.ll(.caption))
+                    .foregroundStyle(Theme.secondaryText)
             }
         }
         .formStyle(.grouped)
@@ -113,16 +113,16 @@ struct MacSettingsPane: View {
 
     private var backgroundSection: some View {
         Section("Run in background") {
-            Toggle("Open Planner at login", isOn: $opensAtLogin)
+            Toggle("Open LahLah Plan at login", isOn: $opensAtLogin)
                 .onChange(of: opensAtLogin) { setOpensAtLogin(opensAtLogin) }
             if let loginItemError {
-                Text(loginItemError).font(.caption).foregroundStyle(.orange)
+                Text(loginItemError).font(.ll(.caption)).foregroundStyle(.orange)
             }
             Toggle("Keep running with the lid closed", isOn: Binding(
                 get: { keepsAwakeLidClosed },
                 set: { setKeepsAwake($0) }))
             if let lidSleepError, !lidSleepError.isEmpty {
-                Text(lidSleepError).font(.caption).foregroundStyle(.orange)
+                Text(lidSleepError).font(.ll(.caption)).foregroundStyle(.orange)
             }
             Toggle("Power the Mac on every morning (06:55)", isOn: Binding(
                 get: { powersOnDaily },
@@ -130,12 +130,12 @@ struct MacSettingsPane: View {
                     lidSleepError = PowerSettings.setPowerOnScheduled(on)
                     powersOnDaily = PowerSettings.isPowerOnScheduled
                 }))
-            Text("If the Mac was shut down overnight it starts itself at 06:55, so the 07:03 brief and 07:30 Morning Updates still run (macOS asks for your password). Planner opens at login and keeps running after its window is closed.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            Text("If the Mac was shut down overnight it starts itself at 06:55, so the 07:03 brief and 07:30 Morning Updates still run (macOS asks for your password). LahLah Plan opens at login and keeps running after its window is closed.")
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
             Text("Keeps reminders and the agent working when the MacBook lid is shut. This stops the whole Mac from sleeping (macOS asks for your password to change it) — it stays warm and drains the battery when unplugged, so don't leave it on in a bag.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
         }
     }
 
@@ -174,18 +174,18 @@ struct MacSettingsPane: View {
             .disabled(reminders.isSending)
             if !reminders.lastStatus.isEmpty {
                 Text(reminders.lastStatus)
-                    .font(.caption)
+                    .font(.ll(.caption))
                     .foregroundStyle(reminders.lastStatus.contains("failed") ? .orange : .green)
                     .textSelection(.enabled)
             }
             Text("The alert lists Critical to-dos and overdue to-dos and goals at that time each day, then anything new until 10 pm. Through Hermes, it goes to Telegram if WhatsApp fails.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
             Text(deliveryRaw == WhatsAppDelivery.hermes.rawValue
-                 ? "Sent automatically through Hermes's WhatsApp bridge. One-time setup in Terminal: run `hermes whatsapp`, scan the QR code with WhatsApp, then restart the gateway (`hermes gateway restart`). Planner must be running at the scheduled time (it can sit in the background); a reminder missed while the Mac slept is sent on wake if it's less than 4 hours late."
-                 : "Opens WhatsApp with the reminder already typed — press Send. Needs no setup, but someone has to be at the Mac. Planner must be running at the scheduled time.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                 ? "Sent automatically through Hermes's WhatsApp bridge. One-time setup in Terminal: run `hermes whatsapp`, scan the QR code with WhatsApp, then restart the gateway (`hermes gateway restart`). LahLah Plan must be running at the scheduled time (it can sit in the background); a reminder missed while the Mac slept is sent on wake if it's less than 4 hours late."
+                 : "Opens WhatsApp with the reminder already typed — press Send. Needs no setup, but someone has to be at the Mac. LahLah Plan must be running at the scheduled time.")
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
         }
     }
 

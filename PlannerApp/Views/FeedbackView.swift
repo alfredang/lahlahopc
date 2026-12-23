@@ -19,10 +19,10 @@ struct FeedbackView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("We’d love your feedback")
-                        .font(.title3.weight(.semibold))
+                        .font(.ll(.title3, .semibold))
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("TITLE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("TITLE").font(.ll(.caption, .semibold)).foregroundStyle(Theme.secondaryText)
                         TextField("Subject", text: $title)
                             .textFieldStyle(.plain)
                             .padding(12)
@@ -30,11 +30,11 @@ struct FeedbackView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("MESSAGE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("MESSAGE").font(.ll(.caption, .semibold)).foregroundStyle(Theme.secondaryText)
                         ZStack(alignment: .topLeading) {
                             if message.isEmpty {
                                 Text("Your message…")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(Theme.secondaryText)
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 20)
                             }
@@ -48,7 +48,7 @@ struct FeedbackView: View {
 
                     Button(action: send) {
                         Label("Send via WhatsApp", systemImage: "paperplane.fill")
-                            .font(.headline)
+                            .font(.ll(.headline))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 14)
                             .background(Theme.accent, in: Capsule())

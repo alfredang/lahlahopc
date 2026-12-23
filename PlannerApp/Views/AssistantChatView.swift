@@ -55,7 +55,7 @@ struct AssistantChatView: View {
                     if isThinking {
                         HStack {
                             ProgressView()
-                            Text("Drafting…").font(.footnote).foregroundStyle(.secondary)
+                            Text("Drafting…").font(.footnote).foregroundStyle(Theme.secondaryText)
                             Spacer()
                         }
                         .padding(.horizontal)
@@ -200,7 +200,7 @@ private struct ChatBubble: View {
                 Label(date.formatted(.dateTime.weekday().month().day().hour().minute()),
                       systemImage: "clock")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
             }
             Button("Undo") { onUndo(item.id) }
                 .font(.caption.weight(.semibold))

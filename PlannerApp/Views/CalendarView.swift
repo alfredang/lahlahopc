@@ -193,7 +193,7 @@ struct CalendarView: View {
             }
         }
         .font(.caption2)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.secondaryText)
         .lineLimit(1)
     }
 
@@ -247,7 +247,7 @@ struct CalendarView: View {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -309,7 +309,7 @@ struct CalendarView: View {
                 if shown < items.count {
                     Text("+\(items.count - shown)")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 Spacer(minLength: 0)
             }
@@ -378,7 +378,7 @@ struct CalendarView: View {
             }
         }
         .font(.footnote.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.secondaryText)
         .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 6, trailing: 16))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
@@ -388,7 +388,7 @@ struct CalendarView: View {
                 addAppointment(on: selectedDay)
             } label: {
                 Label("No appointments — tap to add one", systemImage: "plus.circle")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.vertical, 12)
             }
@@ -467,8 +467,8 @@ struct CalendarView: View {
         return ScrollViewReader { proxy in
             List {
                 if sortedDays.isEmpty {
-                    Text("No appointments yet. Tap + to add one, or tell the assistant on the Planner tab.")
-                        .foregroundStyle(.secondary)
+                    Text("No appointments yet. Tap + to add one, or tell the assistant on the LahLah Plan tab.")
+                        .foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(sortedDays, id: \.self) { day in
                     Section {
@@ -480,7 +480,7 @@ struct CalendarView: View {
                                 Text(holiday).foregroundStyle(Theme.holidayText)
                             }
                             if day < today {
-                                Text("Past").foregroundStyle(.tertiary)
+                                Text("Past").foregroundStyle(Theme.faintText)
                             }
                         }
                     }

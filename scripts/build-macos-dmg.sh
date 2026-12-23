@@ -1,9 +1,9 @@
 #!/bin/bash
-# Build the macOS desktop edition of Planner and package it as a drag-to-install DMG.
+# Build the macOS desktop edition of LahLah Plan and package it as a drag-to-install DMG.
 #
 #   ./scripts/build-macos-dmg.sh
 #
-# Output: dist/Planner-<version>.dmg  (volume contains Planner.app + an /Applications alias)
+# Output: dist/LahLah Plan-<version>.dmg  (volume contains LahLah Plan.app + an /Applications alias)
 #
 # Signing & notarization:
 #   * With a "Developer ID Application" identity in the keychain, the app is manually signed
@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SCHEME="PlannerAppMac"
-APP_NAME="Planner"
+APP_NAME="LahLah Plan"
 BUILD_DIR="build/mac-dmg"
 DIST_DIR="dist"
 DEVID_PROFILE="PlannerAppMac Developer ID"

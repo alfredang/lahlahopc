@@ -167,7 +167,7 @@ struct OrgChartView: View {
                 Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 1, height: 14)
                 // The label applies to every wrapped row, preserving the reporting level.
                 Text("Reports to \(root.name)")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                     .padding(.bottom, 8)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 12,
                                             alignment: .top)], alignment: .leading, spacing: 16) {
@@ -259,11 +259,11 @@ private struct OrgNodeCard: View {
             VStack(spacing: 5) {
                 Avatar(initials: node.initials, key: node.id, size: 34)
                 Text(node.name)
-                    .font(.callout.weight(.semibold))
+                    .font(.ll(.callout, .semibold))
                     .lineLimit(1)
                 Text(node.title)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                    .font(.ll(.caption2))
+                    .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .frame(maxWidth: .infinity)
@@ -272,8 +272,8 @@ private struct OrgNodeCard: View {
                          ? (agent.tools.isEmpty ? "All tools" : agent.tools.joined(separator: ", "))
                          : "\(agent.skills.count) skills · \(agent.connectors.count) conn.")
                         .lineLimit(1)
-                        .font(.system(size: 9))
-                        .foregroundStyle(.tertiary)
+                        .font(.ll(size: 9))
+                        .foregroundStyle(Theme.faintText)
                 }
             }
             .padding(10)
@@ -314,20 +314,20 @@ private struct AgentSummaryPopover: View {
             HStack(spacing: 10) {
                 Avatar(initials: agent.initials, key: agent.id, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(agent.fullName).font(.headline)
-                    Text(agent.title).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    Text(agent.fullName).font(.ll(.headline))
+                    Text(agent.title).font(.ll(.caption)).foregroundStyle(Theme.secondaryText).lineLimit(3)
                 }
             }
-            Label("Model: \(agent.modelName)", systemImage: "cpu").font(.caption)
-            Text("Reports to: \(managerName)").font(.caption)
+            Label("Model: \(agent.modelName)", systemImage: "cpu").font(.ll(.caption))
+            Text("Reports to: \(managerName)").font(.ll(.caption))
             Text("Agents: \(agent.subagentIDs.isEmpty ? "None" : agent.subagentIDs.joined(separator: ", "))")
-                .font(.caption).foregroundStyle(.secondary)
-            Text("Skills (\(agent.skills.count))").font(.caption.weight(.semibold))
+                .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
+            Text("Skills (\(agent.skills.count))").font(.ll(.caption, .semibold))
             FlowLayout(spacing: 4) {
                 ForEach(agent.skills, id: \.self) { SkillChip(skill: $0) }
             }
             AgentFacts(agent: agent)
-            Text("Schedules / Crons: No configured jobs").font(.caption).foregroundStyle(.secondary)
+            Text("Schedules / Crons: No configured jobs").font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             ScrollView {
                 MarkdownBlocks(text: agent.instructions)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,7 +335,7 @@ private struct AgentSummaryPopover: View {
             .frame(maxHeight: 240)
             Button("Open Definition File") { NSWorkspace.shared.open(agent.fileURL) }
             Button("Chat with \(agent.displayName)") { showingChat = true }
-                .buttonStyle(.borderedProminent)
+                .llButton(prominent: true)
         }
         .padding(16)
         .frame(width: 380)
@@ -374,7 +374,7 @@ struct AgentProfileView: View {
                 HStack(alignment: .top, spacing: 16) {
                     card("Skills (\(agent.skills.count))", symbol: "wand.and.stars") {
                         if agent.skills.isEmpty {
-                            Text("No skills listed.").font(.callout).foregroundStyle(.secondary)
+                            Text("No skills listed.").font(.ll(.callout)).foregroundStyle(Theme.secondaryText)
                         } else {
                             FlowLayout(spacing: 6) {
                                 ForEach(agent.skills, id: \.self) { SkillChip(skill: $0) }
@@ -388,16 +388,16 @@ struct AgentProfileView: View {
                     card("Schedules / Crons", symbol: "clock.arrow.circlepath") {
                         VStack(alignment: .leading, spacing: 6) {
                             if jobs.isEmpty {
-                                Text("No configured scheduled jobs.").font(.callout).foregroundStyle(.secondary)
+                                Text("No configured scheduled jobs.").font(.ll(.callout)).foregroundStyle(Theme.secondaryText)
                             }
                             ForEach(jobs) { job in
                                 HStack {
-                                    Text(job.name).font(.callout.weight(.medium))
+                                    Text(job.name).font(.ll(.callout, .medium))
                                     Spacer()
-                                    Text(job.schedule).font(.callout).foregroundStyle(.secondary)
+                                    Text(job.schedule).font(.ll(.callout)).foregroundStyle(Theme.secondaryText)
                                     if let next = job.nextRun {
                                         Text("next \(next.formatted(.relative(presentation: .named)))")
-                                            .font(.caption).foregroundStyle(.tertiary)
+                                            .font(.ll(.caption)).foregroundStyle(Theme.faintText)
                                     }
                                 }
                             }
@@ -413,7 +413,7 @@ struct AgentProfileView: View {
                             .padding(.top, 6)
                     } label: {
                         Text("System prompt from \(agent.fileURL.lastPathComponent)")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                     }
                 }
             }
@@ -431,15 +431,15 @@ struct AgentProfileView: View {
         let path = team.path(to: agent.id) ?? [team]
         let direct = path.last?.children ?? []
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Reports to: \(managerName)").font(.callout.weight(.semibold))
-            Text(path.map(\.name).joined(separator: " → ")).font(.callout.weight(.medium))
+            Text("Reports to: \(managerName)").font(.ll(.callout, .semibold))
+            Text(path.map(\.name).joined(separator: " → ")).font(.ll(.callout, .medium))
             if direct.isEmpty {
                 Text("Agents reporting to \(agent.displayName): None")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             }
             if !direct.isEmpty {
                 Text(direct.contains { AgentRoster.staffIDs.contains($0.id) } ? "Direct reports" : "Support agents")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                 FlowLayout(spacing: 6) {
                     ForEach(direct) { node in
                         Button {
@@ -447,7 +447,7 @@ struct AgentProfileView: View {
                             else { selectedReport = node }
                         } label: {
                             Label(node.name, systemImage: "person")
-                                .font(.caption).padding(.horizontal, 8).padding(.vertical, 5)
+                                .font(.ll(.caption)).padding(.horizontal, 8).padding(.vertical, 5)
                                 .background(Theme.accent.opacity(0.08), in: Capsule())
                         }.buttonStyle(.plain)
                     }
@@ -460,27 +460,27 @@ struct AgentProfileView: View {
         HStack(alignment: .top, spacing: 14) {
             Avatar(initials: agent.initials, key: agent.id, size: 56)
             VStack(alignment: .leading, spacing: 4) {
-                Text(agent.fullName).font(.title.weight(.bold))
-                Text(agent.title).font(.title3).foregroundStyle(.secondary)
-                Text("Reports to: \(managerName)").font(.callout.weight(.medium)).foregroundStyle(Theme.accent)
+                Text(agent.fullName).font(.ll(.title, .bold))
+                Text(agent.title).font(.ll(.title3)).foregroundStyle(Theme.secondaryText)
+                Text("Reports to: \(managerName)").font(.ll(.callout, .medium)).foregroundStyle(Theme.accent)
                 Text(directReports.isEmpty ? "Agents reporting to \(agent.displayName): None"
                      : "Agents reporting to \(agent.displayName): \(directReports.map(\.name).joined(separator: ", "))")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                 if !agent.summary.isEmpty {
-                    Text(agent.summary).font(.callout).foregroundStyle(.secondary)
+                    Text(agent.summary).font(.ll(.callout)).foregroundStyle(Theme.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 2)
                 }
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 6) {
-                Label("Model: \(agent.modelName)", systemImage: "cpu").font(.caption).foregroundStyle(.secondary)
+                Label("Model: \(agent.modelName)", systemImage: "cpu").font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                 Button {
                     if let onOpenChat { onOpenChat() } else { showingChat = true }
                 } label: {
                     Label("Chat with \(agent.displayName)", systemImage: "bubble.left.and.bubble.right")
                 }
-                .buttonStyle(.borderedProminent)
+                .llButton(prominent: true)
                 Button("Edit Instructions…") { NSWorkspace.shared.open(agent.fileURL) }
                     .help("Open \(agent.fileURL.path) in your editor")
             }
@@ -491,7 +491,7 @@ struct AgentProfileView: View {
                                      @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: symbol)
-                .font(.headline)
+                .font(.ll(.headline))
             content()
         }
         .padding(14)
@@ -508,19 +508,19 @@ private struct AgentFacts: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("Tools").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Tools").font(.ll(.caption, .semibold)).foregroundStyle(Theme.secondaryText)
                 Text(agent.tools.isEmpty ? "All tools (inherits the session's tools and MCP connectors)"
                                          : agent.tools.joined(separator: ", "))
-                    .font(.caption)
+                    .font(.ll(.caption))
             }
-            Text("Connectors").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            Text("Connectors").font(.ll(.caption, .semibold)).foregroundStyle(Theme.secondaryText)
             if agent.connectors.isEmpty {
-                Text("None listed.").font(.caption).foregroundStyle(.secondary)
+                Text("None listed.").font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             } else {
                 FlowLayout(spacing: 6) {
                     ForEach(agent.connectors) { connector in
                         Label(connector.name, systemImage: connector.symbol)
-                            .font(.caption)
+                            .font(.ll(.caption))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(Color.accentColor.opacity(0.12), in: Capsule())
@@ -538,7 +538,7 @@ private struct SkillChip: View {
         let parts = skill.split(separator: ":", maxSplits: 1)
         HStack(spacing: 0) {
             if parts.count == 2 {
-                Text(parts[0] + ":").foregroundStyle(.tertiary)
+                Text(parts[0] + ":").foregroundStyle(Theme.faintText)
                 Text(parts[1])
             } else {
                 Text(skill)
@@ -582,25 +582,25 @@ struct WorkforceOverviewView: View {
     var overview: some View {
         VStack(spacing: 5) {
             HStack {
-                Text(groupName).font(.title2.weight(.bold))
+                Text(groupName).font(.ll(.title2, .bold))
                 Spacer()
                 Text("\(agents.count) staff · \(chart.descendantIDs.subtracting(agents.map(\.profile.id)).count) helpers")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             }
             HStack(spacing: 8) {
                 Avatar(initials: chart.initials, key: chart.id, size: 24)
-                Text(chart.name).font(.callout.weight(.semibold))
-                Text(chart.title).font(.caption).foregroundStyle(.secondary)
+                Text(chart.name).font(.ll(.callout, .semibold))
+                Text(chart.title).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             }
             Rectangle().fill(Color.secondary.opacity(0.4)).frame(width: 1, height: 8)
-            Text("Reports directly to \(chart.name)").font(.caption2).foregroundStyle(.secondary)
+            Text("Reports directly to \(chart.name)").font(.ll(.caption2)).foregroundStyle(Theme.secondaryText)
             HStack(alignment: .top, spacing: 12) {
                 ForEach(chart.children) { node in
                     staffCard(node).frame(maxWidth: 320)
                 }
             }
             ForEach(teams, id: \.lead.id) { team in
-                Text("Reports to \(team.lead.name)").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Reports to \(team.lead.name)").font(.ll(.caption, .semibold)).foregroundStyle(Theme.secondaryText)
                     .padding(.top, 2)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 165), spacing: 10, alignment: .top)],
                           alignment: .leading, spacing: 10) {
@@ -633,8 +633,8 @@ struct WorkforceOverviewView: View {
                 HStack(spacing: 7) {
                     Avatar(initials: node.initials, key: node.id, size: 26)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(node.name).font(.callout.weight(.semibold)).lineLimit(1)
-                        Text(node.title).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(2)
+                        Text(node.name).font(.ll(.callout, .semibold)).lineLimit(1)
+                        Text(node.title).font(.ll(size: 9)).foregroundStyle(Theme.secondaryText).lineLimit(2)
                     }
                 }.frame(height: 28, alignment: .top)
                 if let agent = node.agent {
@@ -661,11 +661,11 @@ struct WorkforceOverviewView: View {
 
     private func fact(_ label: String, _ value: String, lines: Int = 1) -> some View {
         HStack(alignment: .top, spacing: 4) {
-            Text(label).foregroundStyle(.secondary).frame(width: 59, alignment: .leading)
+            Text(label).foregroundStyle(Theme.secondaryText).frame(width: 59, alignment: .leading)
             Text(value).foregroundStyle(.primary).lineLimit(lines)
                 .frame(maxWidth: .infinity, alignment: .leading).help(value)
         }
-        .font(.system(size: 9))
+        .font(.ll(size: 9))
     }
 }
 
@@ -765,16 +765,16 @@ struct MarkdownBlocks: View {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .heading(let s):
-                    Text(inline(s)).font(.callout.weight(.semibold)).padding(.top, 6)
+                    Text(inline(s)).font(.ll(.callout, .semibold)).padding(.top, 6)
                 case .bullet(let s, let indent):
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("•").foregroundStyle(.secondary)
+                        Text("•").foregroundStyle(Theme.secondaryText)
                         Text(inline(s))
                     }
                     .padding(.leading, CGFloat(indent) * 14)
                 case .numbered(let n, let s):
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(n).foregroundStyle(.secondary).monospacedDigit()
+                        Text(n).foregroundStyle(Theme.secondaryText).monospacedDigit()
                         Text(inline(s))
                     }
                 case .code(let s):
@@ -788,7 +788,7 @@ struct MarkdownBlocks: View {
                 }
             }
         }
-        .font(.callout)
+        .font(.ll(.callout))
         .fixedSize(horizontal: false, vertical: true)
     }
 

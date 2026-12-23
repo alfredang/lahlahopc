@@ -11,7 +11,7 @@ struct MainTabView: View {
 
     // Settings ▸ Appearance. Changing the accent rebuilds the tab content (`.id`) so every
     // view re-reads `Theme.accent`; the selected tab survives because it lives out here.
-    @AppStorage(AccentTheme.storageKey) private var accentRaw = AccentTheme.indigo.rawValue
+    @AppStorage(AccentTheme.storageKey) private var accentRaw = AccentTheme.ember.rawValue
     @AppStorage(AppearanceChoice.storageKey) private var appearanceRaw = AppearanceChoice.light.rawValue
 
     @Environment(\.modelContext) private var context
@@ -52,7 +52,7 @@ struct MainTabView: View {
         TabView(selection: $selection) {
             // Updates, Tasks and Appointments share the Planner's top navigation.
             TodoListView()
-                .tabItem { Label("Planner", systemImage: "checklist") }
+                .tabItem { Label("LahLah Plan", systemImage: "checklist") }
                 .tag(Tab.planner)
 
             CalendarView()

@@ -101,7 +101,7 @@ struct UpdatesContentView: View {
                                 Image(systemName: isExpanded(key) ? "chevron.down" : "chevron.right")
                                     .font(.caption2.weight(.bold))
                                 Text(Self.label(key))
-                                Text("\(items.count)").foregroundStyle(.tertiary)
+                                Text("\(items.count)").foregroundStyle(Theme.faintText)
                                 Spacer()
                             }
                         }
@@ -122,14 +122,14 @@ struct UpdatesContentView: View {
         VStack(alignment: .leading, spacing: 3) {
             Text(report.displayTitle).font(.body.weight(.semibold)).foregroundStyle(.primary)
             if !report.summary.isEmpty {
-                Text(report.summary).font(.callout).foregroundStyle(.secondary).lineLimit(3)
+                Text(report.summary).font(.callout).foregroundStyle(Theme.secondaryText).lineLimit(3)
             }
             HStack(spacing: 8) {
                 if !report.agent.isEmpty {
                     Text(report.agent).font(.caption.weight(.medium)).foregroundStyle(Theme.accent)
                 }
                 Text(report.modifiedAt.formatted(date: .omitted, time: .shortened))
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(.vertical, 4)

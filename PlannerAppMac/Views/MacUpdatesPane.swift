@@ -69,7 +69,7 @@ struct MacUpdatesPane: View {
                                 .font(.caption2.weight(.bold))
                                 .frame(width: 10)
                             Text(Self.dayLabel(day))
-                            Text("\(reports.count)").foregroundStyle(.tertiary)
+                            Text("\(reports.count)").foregroundStyle(Theme.faintText)
                             Spacer()
                         }
                         .contentShape(Rectangle())
@@ -104,7 +104,7 @@ struct MacUpdatesPane: View {
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Text(Self.emoji(for: report.agent))
-                    .font(.title3)
+                    .font(.ll(.title3))
                     .frame(width: 26)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -114,25 +114,25 @@ struct MacUpdatesPane: View {
                                 .accessibilityLabel("Pinned Morning Brief")
                         }
                         Text(report.displayTitle)
-                            .font(.body.weight(.semibold))
+                            .font(.ll(.body, .semibold))
                             .foregroundStyle(.primary)
                             .multilineTextAlignment(.leading)
                     }
                     if let summary = report.summary, !summary.isEmpty {
                         Text(summary)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .font(.ll(.callout))
+                            .foregroundStyle(Theme.secondaryText)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                     }
                     HStack(spacing: 8) {
                         if let agent = report.agent, !agent.isEmpty {
-                            Text(agent).font(.caption.weight(.medium)).foregroundStyle(Theme.accent)
+                            Text(agent).font(.ll(.caption, .medium)).foregroundStyle(Theme.accent)
                         }
                         if let modified = report.modified {
                             Text(Date(timeIntervalSince1970: TimeInterval(modified))
                                 .formatted(date: .omitted, time: .shortened))
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                         }
                     }
                 }
@@ -140,7 +140,7 @@ struct MacUpdatesPane: View {
                 if isOpen {
                     Image(systemName: "eye.fill").foregroundStyle(Theme.accent).help("Showing in the page window")
                 } else {
-                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.tertiary)
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.faintText)
                 }
             }
             .padding(.vertical, 4)

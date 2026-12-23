@@ -87,13 +87,8 @@ struct MacPlannerPane: View {
     }
 
     private var projectModeBar: some View {
-        Picker("View", selection: $projectShowsItems) {
-            Text("Board").tag(false)
-            Text("Items (\(items.count))").tag(true)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(maxWidth: 240)
+        LLSegmented(options: [(false, "Board"), (true, "Items (\(items.count))")],
+                    selection: $projectShowsItems)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
     }
@@ -201,17 +196,13 @@ struct MacPlannerPane: View {
     }
 
     private var agentModeBar: some View {
-        Picker("View", selection: Binding<Int>(
-            get: { agentShowsChat && currentAgent != nil ? 2 : (agentShowsItems ? 1 : 0) },
-            set: { agentShowsChat = $0 == 2; agentShowsItems = $0 == 1 }
-        )) {
-            Text(currentAgent != nil ? "Profile" : (isTrainers ? "Directory" : (personPage != nil ? "Overview" : "Org Chart"))).tag(0)
-            if currentAgent != nil { Text("Chat").tag(2) }
-            Text("To-Dos (\(items.count))").tag(1)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(maxWidth: currentAgent != nil ? 380 : 280)
+        LLSegmented(options: [(0, currentAgent != nil ? "Profile" : (isTrainers ? "Directory" : (personPage != nil ? "Overview" : "Org Chart")))]
+                        + (currentAgent != nil ? [(2, "Chat")] : [])
+                        + [(1, "To-Dos (\(items.count))")],
+                    selection: Binding<Int>(
+                        get: { agentShowsChat && currentAgent != nil ? 2 : (agentShowsItems ? 1 : 0) },
+                        set: { agentShowsChat = $0 == 2; agentShowsItems = $0 == 1 }
+                    ))
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
     }
@@ -326,18 +317,18 @@ struct MacPlannerPane: View {
     private var searchBar: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.secondaryText)
                 .font(.system(size: 12))
             TextField("Search to-dos, appointments and pages", text: $searchText)
                 .textFieldStyle(.plain)
-                .font(.body)
+                .font(.ll(.body))
                 .onSubmit { }
             if isSearching {
                 Button {
                     searchText = ""
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                         .font(.system(size: 12))
                 }
                 .buttonStyle(.plain)
@@ -368,11 +359,11 @@ struct MacPlannerPane: View {
                     Text(groups.count == 1
                          ? "1 possible duplicate"
                          : "\(groups.count) possible duplicates")
-                        .font(.callout.weight(.medium))
+                        .font(.ll(.callout, .medium))
                     Text(groups.map { "“\($0.title)” (\($0.dayLabel))" }
                             .joined(separator: ", "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption))
+                        .foregroundStyle(Theme.secondaryText)
                         .lineLimit(2)
                 }
                 Spacer(minLength: 8)
@@ -688,19 +679,19 @@ struct MacPlannerPane: View {
             if isThinking {
                 HStack(spacing: 8) {
                     ProgressView().controlSize(.small)
-                    Text("Drafting…").font(.footnote).foregroundStyle(.secondary)
+                    Text("Drafting…").font(.ll(.footnote)).foregroundStyle(Theme.secondaryText)
                 }
             }
             if let reply, !isThinking {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "sparkles").foregroundStyle(Theme.accent)
-                    Text(reply).font(.callout)
+                    Text(reply).font(.ll(.callout))
                     Spacer(minLength: 0)
                     Button { withAnimation { self.reply = nil } } label: {
                         Image(systemName: "xmark").font(.caption2.weight(.bold))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.secondaryText)
                     .help("Dismiss")
                 }
                 .transition(.opacity)
@@ -808,23 +799,23 @@ private struct ResearchStatusBadge: View {
                 ProgressView().controlSize(.mini)
                 Text("Researching…")
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .font(.ll(.caption))
+            .foregroundStyle(Theme.secondaryText)
             .help("\(ItemResearcher.agentName) is researching this. It usually takes a few minutes.")
         case .queued:
             Text("Waiting for research")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
                 .help("Starts when a research slot is free.")
         case .failed:
             Button("Research failed. Try again") { researcher.researchAgain(item) }
                 .buttonStyle(.link)
-                .font(.caption)
+                .font(.ll(.caption))
                 .help("Log: ~/DigitalWorkforce/logs/<date>-nova-research.log")
         case .unavailable:
             Text("Research unavailable")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
                 .help("Research needs the Digital Workforce agents on this Mac.")
         case nil:
             EmptyView()

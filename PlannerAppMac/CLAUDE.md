@@ -1,4 +1,8 @@
-# Planner for Mac (PlannerAppMac target)
+# LahLah Plan for Mac (PlannerAppMac target)
+
+Renamed from Planner (Dec 2026). Only display names changed: the bundle id (LahLah Voice and
+iCloud key on it), the `planner://` scheme, the `Application Support/Planner` workspace, the
+`planner` helper script and the `Planner id:` calendar marker stay, or agents and sync break.
 
 Desktop edition of Tertiary Planner, shipped as a Developer ID–signed, notarized DMG (not on
 the Mac App Store). Same data as the iPhone app via SwiftData + CloudKit. The iPhone app's
@@ -54,9 +58,15 @@ the workspace `memory/` folder.
   `ArchiveView`, `FeedbackView`, `AboutView`, `RemindersSettingsView`).
   - Any new file in those shared folders must build on macOS too (guard with `#if os(iOS)`).
   - Sharing another iOS view means adding it to the `PlannerAppMac` sources in `project.yml`.
-- `PRODUCT_NAME: Planner` → the app is `Planner.app`, binary `Contents/MacOS/Planner`.
+- `PRODUCT_NAME: LahLah Plan` → the app is `LahLah Plan.app`, binary `Contents/MacOS/LahLah Plan`
+  (`PRODUCT_MODULE_NAME` stays `Planner`).
+- Look: LahLah family tokens in `Views/LahLahStyle.swift` (`LL`, matching LahLah Video's
+  `tokens.css`); accent is ember.
+  Type is Inter (`PlannerAppMac/Fonts`, OFL) through `Font.ll` in `PlannerApp/Theme/AppFont.swift`;
+  use it, not `.font(.caption)`, in views the Mac compiles (it is the system font on iPhone).
+  Buttons and switches: `llButton()`, `LLSegmented`. Icons: `swift scripts/icon/make_icon.swift`.
 - Bundle id `com.tertiaryinfotech.plannerapp` (same as iOS), team `GU9WTSTX9M`, macOS 14+.
-- Mac overrides `CURRENT_PROJECT_VERSION` (currently "68") separately from the iOS base value;
+- Mac overrides `CURRENT_PROJECT_VERSION` (currently "71") separately from the iOS base value;
   `MARKETING_VERSION` is shared.
 - SwiftTerm is pinned `exactVersion: 1.11.2` — 1.12+ needs the Xcode Metal toolchain. Don't bump.
 
@@ -88,13 +98,19 @@ the workspace `memory/` folder.
   `MacSettingsPane` (Settings scene, ⌘,), `MacAgentProfileView`/`MacAgentChatView`/
   `DigitalWorkforceArtifactView`.
 - `Views/MacTerminalPanel.swift` — right-hand agent panel (⌥⌘T, `hermesPanelVisible`):
-  SwiftTerm tabs for `TerminalAgent` = claude / codex / hermes / openclaw (front tab in
+  styled like LahLah Video's AI panel, a segmented switch over `TerminalAgent` = claude / codex /
+  hermes / openclaw (front one in
   `terminalAgent` AppStorage, default Claude Code). **One agent runs at a time:** `startSelected()` at launch starts
-  the front one; `selectTerminal` stops the active agent and starts the chosen one. Each agent's first start
+  the front one; `selectTerminal` stops the active agent and starts the chosen one. Claude Code and Codex are chats
+  (`PanelChatView`, `Services/PanelChat` runs `claude -p` / `codex exec --json` once per message
+  and resumes by session id; parsing and arguments in `PanelChatStream`, tested by
+  `scripts/test-panel-chat.swift`; chats saved in `<workspace>/chats/`; access Full / Ask only,
+  default Full). A header button gives them their terminal view instead
+  (`panelChatTerminalView`); Hermes and OpenClaw are always SwiftTerm terminals. Each agent's first start
   after Planner launches is a new session (no `--continue`/`resume`; OpenClaw gets a per-launch
-  `--session planner-<time>` key); returning to it later in the same run resumes it. Models are
-  fixed per session: Claude Code `--model sonnet` (latest Sonnet), Codex `-m gpt-6.1-terra`
-  (`TerminalAgent.claudeModel` / `codexModel`). The panel has no browser: `MacBrowserPanel.swift`
+  `--session planner-<time>` key); returning to it later in the same run resumes it. Default models:
+  Claude Code `sonnet`, Codex `gpt-6.1-terra` (`TerminalAgent.claudeModel` / `codexModel`); the chat's
+  model menu can change them, the terminal view always uses them. The panel has no browser: `MacBrowserPanel.swift`
   is the separate page window (`PageWindow`, `AgentBrowser.shared`) where reports
   (`<workspace>/reports/`), item pages and `planner://browse` open, with working Reply boxes;
   web links clicked in a terminal open in the default browser.
@@ -161,7 +177,7 @@ xcodegen generate
 # Debug build
 xcodebuild -project PlannerApp.xcodeproj -scheme PlannerAppMac -configuration Debug \
   -derivedDataPath build/mac-dev -allowProvisioningUpdates build
-open build/mac-dev/Build/Products/Debug/Planner.app --args -debugSidebar calendar -appearanceMode light
+open "build/mac-dev/Build/Products/Debug/LahLah Plan.app" --args -debugSidebar calendar -appearanceMode light
 ```
 
 - DEBUG launch args: `-debugSidebar <SidebarItem rawValue>` (e.g. `calendar`, `jobs`,
@@ -176,14 +192,18 @@ open build/mac-dev/Build/Products/Debug/Planner.app --args -debugSidebar calenda
 
 ## Install and release
 
-- `./scripts/build-macos-dmg.sh` → `dist/Planner-<MARKETING_VERSION>.dmg`: Release build signed
+- `./scripts/build-macos-dmg.sh` → `dist/LahLah Plan-<MARKETING_VERSION>.dmg`: Release build signed
   with Developer ID (profile "PlannerAppMac Developer ID", `PlannerAppMacDevID.entitlements`),
   DMG signed, notarized with the ASC API key, stapled. Timestamp errors → just rerun.
 - Plain `xcodebuild build` injects `get-task-allow` and notarization fails; the script passes
   `CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO`. Use the script for anything distributed.
-- Install locally: `ditto build/mac-dmg/Build/Products/Release/Planner.app /Applications/Planner.app`
-  (quit Planner first). Opening Planner always launches `/Applications/Planner.app`, so a new
-  build does nothing until copied there. Afterwards `pgrep -fl MacOS/Planner` must show only
+- **Developer ID key unusable on this Mac (since Dec 2026):** CodeSign fails with
+  `errSecInternalComponent`; the API cannot make a new Developer ID certificate (Account Holder
+  only). Until one is made, install locally with the development profile "PlannerAppMac Dev Local"
+  (recipe in `~/.claude/skills/asc-api-submit/reference/lessons_log.md`, 2026-12-18); not notarized.
+- Install locally: `ditto "build/mac-dmg/Build/Products/Release/LahLah Plan.app" "/Applications/LahLah Plan.app"`
+  (quit it first). Opening it always launches `/Applications/LahLah Plan.app`, so a new
+  build does nothing until copied there. Afterwards `pgrep -fl 'MacOS/LahLah Plan'` must show only
   `/Applications`. Stray registered copies (DerivedData, `build/`) make LaunchServices open
   the wrong one — trash them.
 - GitHub release (`gh release`, tags `vX.Y`): the asset must be named exactly `Planner.dmg`
@@ -202,7 +222,7 @@ open build/mac-dev/Build/Products/Debug/Planner.app --args -debugSidebar calenda
      xcodebuild -project PlannerApp.xcodeproj -scheme PlannerAppMac -configuration Debug \
        -derivedDataPath build/mac-schema -allowProvisioningUpdates \
        CODE_SIGN_ENTITLEMENTS=PlannerAppMac/PlannerAppMacDev.entitlements build
-     script -q /dev/null build/mac-schema/Build/Products/Debug/Planner.app/Contents/MacOS/Planner -initCloudKitSchema
+     script -q /dev/null "build/mac-schema/Build/Products/Debug/LahLah Plan.app/Contents/MacOS/LahLah Plan" -initCloudKitSchema
      ```
      (PTY needed or stdout is lost; look for `CK-SCHEMA: SUCCESS`; the run uses an in-memory
      store and exits. If it times out, `killall cloudd` and retry.)

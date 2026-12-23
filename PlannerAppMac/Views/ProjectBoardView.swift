@@ -231,7 +231,7 @@ enum ProjectBoardHTML {
         html += "<body><main>"
 
         if let error = input.loaded.error {
-            html += "<div class=\"warn anim\">⚠️ The board file can't be read, so this board shows Planner items only. \(esc(error))</div>"
+            html += "<div class=\"warn anim\">⚠️ The board file can't be read, so this board shows LahLah Plan items only. \(esc(error))</div>"
         }
 
         // Hero
@@ -504,7 +504,7 @@ enum ProjectBoardHTML {
         for task in input.finished {
             columns["done"]!.insert(KanbanCard(icon: "✓", title: task.title, detail: "",
                                                when: task.completedAt.map { day($0, input.now) } ?? "",
-                                               open: task.id.uuidString, chip: "Planner", chipClass: "soft"), at: 0)
+                                               open: task.id.uuidString, chip: "LahLah Plan", chipClass: "soft"), at: 0)
         }
         let order = [("next", "Next", "🎯"), ("waiting", "Waiting on others", "⏳"), ("confirm", "To confirm", "❓"), ("done", "Done", "✅")]
         var html = ""
@@ -613,13 +613,13 @@ enum ProjectBoardHTML {
 
     private static func head(_ dark: Bool, title: String) -> String {
         let palette = dark
-            ? "--bg:#16161a;--card:#222227;--ink:#f2f2f7;--muted:#a1a1a6;--line:#34343a;--soft:#2c2c32;--accent:#8b88ff;--hero1:#2a2860;--hero2:#3b1f4f;"
-            : "--bg:#f4f5fa;--card:#ffffff;--ink:#1d1d1f;--muted:#6e6e73;--line:#e6e6ec;--soft:#f2f2f7;--accent:#5856d6;--hero1:#e9e8ff;--hero2:#fbe9f3;"
+            ? "--bg:#141417;--card:#1f1f23;--ink:#f2f2f7;--muted:#c9c9d1;--line:#45454e;--soft:#29292e;--accent:#f7a077;--hero1:#3a261c;--hero2:#29292e;"
+            : "--bg:#f1f1f3;--card:#ffffff;--ink:#1d1d1f;--muted:#4c4c54;--line:#d2d2da;--soft:#f2f2f7;--accent:#ad4b1a;--hero1:#fdeadf;--hero2:#ffffff;"
         return """
         <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1"><title>\(esc(title))</title>
         <style>
-        :root { \(palette) --us:#5856d6; --client:#ff9500; --external:#30b0c7; --milestone:#af52de; --appt:#34c759; --due:#ff3b30; --mail:#007aff; }
+        :root { \(palette) --us:#e8743b; --client:#ff9500; --external:#30b0c7; --milestone:#af52de; --appt:#34c759; --due:#ff3b30; --mail:#007aff; }
         * { box-sizing:border-box; }
         body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; }
         main { max-width:1180px; margin:0 auto; padding:18px 22px 30px; }

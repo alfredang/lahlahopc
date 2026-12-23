@@ -94,6 +94,7 @@ struct PlannerMacApp: App {
     var body: some Scene {
         WindowGroup {
             MacRootView()
+                .environment(\.font, .ll(.body))
                 .tint(Theme.accent)
                 .modelUndoSupport()
                 .frame(minWidth: 860, minHeight: 560)
@@ -135,6 +136,7 @@ struct PlannerMacApp: App {
 
         Settings {
             MacSettingsPane()
+                .environment(\.font, .ll(.body))
                 .frame(width: 480)
                 // The Settings scene is separate from the WindowGroup, so it needs the
                 // container too — without it any @Query here silently returns nothing.

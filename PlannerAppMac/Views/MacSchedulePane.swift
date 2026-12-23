@@ -7,7 +7,7 @@ struct ScheduledJob: Identifiable {
         case workforce = "Digital Workforce"
         case hermes = "Hermes"
         case openclaw = "OpenClaw"
-        case planner = "Planner"
+        case planner = "LahLah Plan"
 
         var symbol: String {
             switch self {
@@ -360,7 +360,7 @@ struct MacSchedulePane: View {
     var body: some View {
         List(selection: $selectedID) {
             if let message {
-                Text(message).font(.caption).foregroundStyle(.secondary)
+                Text(message).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             }
             ForEach(ScheduledJob.Source.allCases, id: \.self) { source in
                 let rows = jobs.filter { $0.source == source }
@@ -408,12 +408,12 @@ struct MacSchedulePane: View {
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(job.name).font(.body.weight(.medium))
+                    Text(job.name).font(.ll(.body, .medium))
                     if let detail = job.detail {
-                        Text(detail).font(.caption).foregroundStyle(.secondary)
+                        Text(detail).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
                     }
                     if !job.enabled {
-                        Text("Paused").font(.caption2.weight(.semibold))
+                        Text("Paused").font(.ll(.caption2, .semibold))
                             .padding(.horizontal, 5).padding(.vertical, 1)
                             .background(Color.secondary.opacity(0.15), in: Capsule())
                     }
@@ -424,11 +424,11 @@ struct MacSchedulePane: View {
                         Text("Last run \(last.formatted(.relative(presentation: .named)))")
                     }
                 }
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.ll(.caption))
+                .foregroundStyle(Theme.secondaryText)
                 if let error = job.lastError, job.status != .ok {
                     Text(error)
-                        .font(.caption)
+                        .font(.ll(.caption))
                         .foregroundStyle(job.status == .failed ? .red : .orange)
                         .lineLimit(2)
                         .help(error)
@@ -438,11 +438,11 @@ struct MacSchedulePane: View {
             if let next = job.nextRun, job.enabled {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(next.formatted(.relative(presentation: .named)))
-                        .font(.callout.weight(.semibold))
+                        .font(.ll(.callout, .semibold))
                         .foregroundStyle(Theme.accent)
                     Text(next.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                        .font(.ll(.caption2))
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
         }
@@ -476,7 +476,7 @@ struct MacSchedulePane: View {
         case .ok:      Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).help("Last run succeeded")
         case .failed:  Image(systemName: "xmark.octagon.fill").foregroundStyle(.red).help("Last run failed")
         case .skipped: Image(systemName: "forward.circle.fill").foregroundStyle(.orange).help("Last run was skipped")
-        case .unknown: Image(systemName: "circle.dotted").foregroundStyle(.secondary).help("No run recorded yet")
+        case .unknown: Image(systemName: "circle.dotted").foregroundStyle(Theme.secondaryText).help("No run recorded yet")
         }
     }
 
@@ -521,10 +521,10 @@ private struct JobDetailView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Image(systemName: job.source.symbol).foregroundStyle(.secondary)
-                Text(job.name).font(.headline)
+                Image(systemName: job.source.symbol).foregroundStyle(Theme.secondaryText)
+                Text(job.name).font(.ll(.headline))
                 if !job.enabled {
-                    Text("Paused").font(.caption2.weight(.semibold))
+                    Text("Paused").font(.ll(.caption2, .semibold))
                         .padding(.horizontal, 5).padding(.vertical, 1)
                         .background(Color.secondary.opacity(0.15), in: Capsule())
                 }
@@ -539,10 +539,10 @@ private struct JobDetailView: View {
                 if let label = job.launchdLabel { field("launchd", label) }
                 if let schedulerJob = job.schedulerJob { field("Scheduler job", schedulerJob) }
             }
-            .font(.callout)
+            .font(.ll(.callout))
             if let error = job.lastError {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Last error").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text("Last error").font(.ll(.caption, .semibold)).foregroundStyle(Theme.secondaryText)
                     ScrollView {
                         Text(error)
                             .font(.system(.caption, design: .monospaced))
@@ -567,7 +567,7 @@ private struct JobDetailView: View {
                 Spacer()
             }
             if !job.canRunNow {
-                Text(hint).font(.caption).foregroundStyle(.secondary)
+                Text(hint).font(.ll(.caption)).foregroundStyle(Theme.secondaryText)
             }
         }
         .padding(16)
@@ -576,7 +576,7 @@ private struct JobDetailView: View {
 
     private func field(_ title: String, _ value: String) -> some View {
         GridRow {
-            Text(title).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+            Text(title).foregroundStyle(Theme.secondaryText).gridColumnAlignment(.trailing)
             Text(value).textSelection(.enabled)
         }
     }

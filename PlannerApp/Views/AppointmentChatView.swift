@@ -103,7 +103,7 @@ struct AppointmentChatView: View {
                     if let status {
                         HStack(spacing: 8) {
                             ProgressView()
-                            Text(status).font(.footnote).foregroundStyle(.secondary)
+                            Text(status).font(.footnote).foregroundStyle(Theme.secondaryText)
                             Spacer()
                         }
                         .padding(.horizontal)
@@ -412,14 +412,14 @@ private struct DraftCard: View {
                 Spacer()
                 if draft.usedAppleIntelligence {
                     Label("Apple Intelligence", systemImage: "sparkles")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
             .font(.caption.weight(.semibold))
 
             Text(draft.title.isEmpty ? "Untitled" : draft.title)
                 .font(.headline)
-                .foregroundStyle(draft.title.isEmpty ? .secondary : .primary)
+                .foregroundStyle(draft.title.isEmpty ? Theme.secondaryText : .primary)
 
             VStack(alignment: .leading, spacing: 6) {
                 if let when = whenText {
@@ -439,7 +439,7 @@ private struct DraftCard: View {
                 if !draft.details.isEmpty {
                     Label(draft.details, systemImage: "text.alignleft")
                         .lineLimit(4)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.secondaryText)
                 }
             }
             .font(.subheadline)

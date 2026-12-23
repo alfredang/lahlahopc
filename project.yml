@@ -89,8 +89,9 @@ targets:
         product: WhisperKit
     settings:
       base:
-        PRODUCT_NAME: Planner
-        CURRENT_PROJECT_VERSION: "68"
+        PRODUCT_NAME: LahLah Plan
+        PRODUCT_MODULE_NAME: Planner
+        CURRENT_PROJECT_VERSION: "71"
         PRODUCT_BUNDLE_IDENTIFIER: com.tertiaryinfotech.plannerapp
         INFOPLIST_FILE: PlannerAppMac/Info.plist
         CODE_SIGN_ENTITLEMENTS: PlannerAppMac/PlannerAppMac.entitlements
