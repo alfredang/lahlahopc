@@ -1,10 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [3.2] — 2026-12-24
 
 - Planner is now **LahLah Plan**, with a new icon in the LahLah family style and its ember colour in light and dark
 - On Mac, Claude Code and Codex are a chat panel like LahLah Video's: activity ticks, earlier chats, Full access / Ask only, model choice and a mic. Their terminal view is one click away
 - Stronger text contrast in light and dark
+- "Move Dentist to 5pm" in the capture bar changes the appointment's time again, instead of looking for a list called 5pm
+- On Mac, the sidebar list no longer shows through the LahLah Plan heading
 - On Mac: the Inter font, buttons, switches and section headings as in LahLah Video, a solid Send button, and headers that fit a narrow window
 
 ## [3.1] — 2026-11-14

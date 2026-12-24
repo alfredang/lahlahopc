@@ -21,11 +21,11 @@ final class PlannerNavigationTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Morning Brief Today"].waitForExistence(timeout: 5))
     }
 
-    func testOtherUpdatesAndTaskAppointmentNavigation() {
+    func testLogsAndTaskAppointmentNavigation() {
         let app = launch()
         let scope = app.segmentedControls["updates.scope"]
         XCTAssertTrue(scope.waitForExistence(timeout: 10))
-        scope.buttons["Other Updates"].tap()
+        scope.buttons["Logs"].tap()
         XCTAssertTrue(app.staticTexts["Weekly Strategy Review"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Morning Brief Today"].exists)
         app.buttons["planner.tasks"].tap()

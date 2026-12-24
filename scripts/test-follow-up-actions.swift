@@ -1,5 +1,5 @@
 // Regression tests for follow-ups using an isolated local SwiftData store.
-// Run: xcrun swiftc -parse-as-library PlannerApp/Models/{PlannerItem,PlannerList,FollowUpActions}.swift scripts/test-follow-up-actions.swift -o /tmp/planner-follow-up-tests && /tmp/planner-follow-up-tests
+// Run: xcrun swiftc -parse-as-library PlannerApp/Models/*.swift PlannerApp/Services/*.swift scripts/test-follow-up-actions.swift -o /tmp/planner-follow-up-tests && /tmp/planner-follow-up-tests
 import Foundation
 import SwiftData
 

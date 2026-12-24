@@ -57,6 +57,14 @@ enum PlannerCommand {
 
         var parsed = await classify(text, items: active, lists: lists)
 
+        // The model often reads "move Dentist to 5pm" as a move into a list called "5pm".
+        // With no such list, let the keyword rules decide: they see the date, and take the item
+        // from the user's own words, so "move furniture with Sam 31 Oct" can't grab "Lunch with Sam".
+        if parsed.action == .move, matchList(parsed.listName, in: lists) == nil {
+            let byRules = keywordFallback(text)
+            if byRules.action == .reschedule { parsed = byRules }
+        }
+
         // An edit must clearly name an existing item. When it doesn't, the user was most
         // likely describing something new — "Update the website by Friday", or a fresh
         // entry the model misread as an edit — so add it rather than drop their words or

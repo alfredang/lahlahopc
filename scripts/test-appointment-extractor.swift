@@ -39,7 +39,7 @@ struct AppointmentExtractorTests {
         // 2. A pasted invite: date and time on separate lines, end time, location, Meet link.
         let invite = """
             Invitation: AI Training Kickoff with UOB
-            Date: Tuesday, 17 November 2026
+            Date: Wednesday, 17 February 2027
             Time: 10:00 AM – 11:30 AM (Singapore Standard Time)
             Location: Level 12, UOB Plaza 1
             Join with Google Meet: meet.google.com/abc-defg-hij

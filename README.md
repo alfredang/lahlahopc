@@ -51,8 +51,8 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
 - 🔔 **Advance reminders** — a heads-up before anything with a date is due: 3 days ahead by
   default, or 1 day / 1 week. All alerts are local notifications, re-armed whenever items
   change (including iCloud edits from another device) and shown even while the app is open.
-- 🎨 **Choose your look (iPhone)** — Light, Dark or System appearance, and eight accent
-  colours (Indigo, Red, Blue, Green, Orange, Purple, Pink, Teal) in Settings ▸ Appearance.
+- 🎨 **Choose your look (iPhone)** — Light, Dark or System appearance, and nine accent
+  colours (Ember by default, Indigo, Red, Blue, Green, Orange, Purple, Pink, Teal) in Settings ▸ Appearance.
   The Mac has its own Light/Dark toggle (⇧⌘D) and default in Settings.
 - 📸 **Add appointments by chat (iPhone)** — tap **+** on Appointments or the Calendar and
   paste a screenshot of an email or invite, pick one from Photos, or say or type it. The text

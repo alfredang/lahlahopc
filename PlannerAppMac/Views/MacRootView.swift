@@ -446,6 +446,37 @@ struct MacRootView: View {
     // MARK: - Sidebar
 
     private var sidebar: some View {
+        // The wordmark sits above the list, not in a safe-area inset over it: rows scrolled
+        // under an inset show through and overlap the name.
+        VStack(spacing: 0) {
+            LahLahWordmark()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            sidebarList
+                .clipped()
+        }
+        // Wide max: nested lists indent deeply and long client names otherwise truncate.
+        .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 560)
+        .navigationTitle("LahLah Plan")
+        .alert(newListParent == nil ? "New List" : "New Sub-list", isPresented: $showingNewList) {
+            TextField("Name", text: $newListName)
+            Button("Create") { createList() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if let parent = newListParent {
+                Text("Give the sub-list under “\(parent.name)” a name.")
+            } else {
+                Text("Give your list a name.")
+            }
+        }
+        .alert("Rename List", isPresented: renameBinding, presenting: renamingList) { _ in
+            TextField("Name", text: $renameText)
+            Button("Rename") { commitRename() }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private var sidebarList: some View {
         List(selection: $selection) {
             // Worked out once per render, not once per row. Projects and the two workforce trees get
             // their own sections; My Lists holds the rest. Drags map back onto `allRows` (moveRows).
@@ -565,31 +596,7 @@ struct MacRootView: View {
             } header: { sectionHeader("Support") }
         }
         .listStyle(.sidebar)
-        // Wide max: nested lists indent deeply and long client names otherwise truncate.
-        .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 560)
-        .safeAreaInset(edge: .top, spacing: 0) {
-            LahLahWordmark()
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-        }
-        .navigationTitle("LahLah Plan")
         .safeAreaInset(edge: .bottom, spacing: 0) { syncStatusRow }
-        .alert(newListParent == nil ? "New List" : "New Sub-list", isPresented: $showingNewList) {
-            TextField("Name", text: $newListName)
-            Button("Create") { createList() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            if let parent = newListParent {
-                Text("Give the sub-list under “\(parent.name)” a name.")
-            } else {
-                Text("Give your list a name.")
-            }
-        }
-        .alert("Rename List", isPresented: renameBinding, presenting: renamingList) { _ in
-            TextField("Name", text: $renameText)
-            Button("Rename") { commitRename() }
-            Button("Cancel", role: .cancel) {}
-        }
     }
 
     /// The system's section headers are too faint to read at a glance.

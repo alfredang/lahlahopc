@@ -16,9 +16,9 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   `AboutView`, `RemindersSettingsView`. Changes there must still build for macOS: keep
   UIKit-only code behind `#if os(iOS)` and check the Mac build too.
 - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` live in `project.yml` `settings.base`
-  (currently 3.1 / 49). The Mac target overrides its own build number. iOS 3.0 actually shipped
+  (currently 3.2 / 50). The Mac target overrides its own build number. iOS 3.0 actually shipped
   as build **2611121139** (the upload script's old timestamp default), so any further 3.0 upload
-  needs a higher number; 3.1 can go back to 49. The project's `upload_binary.sh` now defaults to
+  needs a higher number; later versions went back to small numbers (3.1 = 49, 3.2 = 50). The project's `upload_binary.sh` now defaults to
   the `project.yml` number.
 
 ## Architecture
