@@ -3,6 +3,8 @@ import SwiftUI
 /// House-style About screen: app card, developer card with link, and version row.
 struct AboutView: View {
     private let developerURL = URL(string: "https://www.tertiaryinfotech.com")!
+    private let privacyURL = URL(string: "https://www.tertiaryinfotech.com/privacy")!
+    private let termsURL = URL(string: "https://www.tertiaryinfotech.com/terms")!
 
     private var versionString: String {
         let info = Bundle.main.infoDictionary
@@ -18,9 +20,12 @@ struct AboutView: View {
 
                     // App card
                     VStack(alignment: .leading, spacing: 10) {
-                        Label("LahLah Plan", systemImage: "checklist")
+                        Label("LahLah OPC", systemImage: "rectangle.connected.to.line.below")
                             .font(.ll(.title3, .bold))
-                        Text("An AI-assisted to-do and planner. Add tasks and appointments by typing or by voice — native speech-to-text plus on-device intelligence sorts them for you. Appointments appear in the built-in calendar, checked items auto-archive, and everything syncs to your personal iCloud.")
+                        Text("One Person Company")
+                            .font(.ll(.subheadline, .semibold))
+                            .foregroundStyle(Theme.accent)
+                        Text("Run a company as one person. Build a team of AI agents and people, give each agent a role, instructions, a manager, tools, skills, a model and a schedule, and hand work out through a coordinator, a Kanban board or agent to agent. Your to-dos, appointments and calendar stay in the same place and sync through your personal iCloud.")
                             .foregroundStyle(Theme.secondaryText)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -37,6 +42,28 @@ struct AboutView: View {
                         Link(destination: developerURL) {
                             Label("tertiaryinfotech.com", systemImage: "globe")
                         }
+                        .padding(.vertical, 14)
+                    }
+                    .padding(.horizontal, 16)
+                    .background(Theme.card, in: Theme.cardShape)
+
+                    // Legal card
+                    Text("LEGAL")
+                        .font(.ll(.caption, .semibold))
+                        .foregroundStyle(Theme.secondaryText)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Link(destination: privacyURL) {
+                            Label("Privacy Policy", systemImage: "hand.raised.fill")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("about.privacy")
+                        .padding(.vertical, 14)
+                        Divider()
+                        Link(destination: termsURL) {
+                            Label("Terms of Use", systemImage: "doc.text.fill")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .accessibilityIdentifier("about.terms")
                         .padding(.vertical, 14)
                     }
                     .padding(.horizontal, 16)

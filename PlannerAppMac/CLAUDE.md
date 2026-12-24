@@ -1,10 +1,10 @@
-# LahLah Plan for Mac (PlannerAppMac target)
+# LahLah OPC for Mac (PlannerAppMac target)
 
-Renamed from Planner (Dec 2026). Only display names changed: the bundle id (LahLah Voice and
+Renamed from Planner to LahLah Plan, then to LahLah OPC (One Person Company), Dec 2026. Only display names changed: the bundle id (LahLah Voice and
 iCloud key on it), the `planner://` scheme, the `Application Support/Planner` workspace, the
 `planner` helper script and the `Planner id:` calendar marker stay, or agents and sync break.
 
-Desktop edition of Tertiary Planner, shipped as a Developer ID–signed, notarized DMG (not on
+Desktop edition of LahLah OPC, shipped as a Developer ID–signed, notarized DMG (not on
 the Mac App Store). Same data as the iPhone app via SwiftData + CloudKit. The iPhone app's
 notes are in `../PlannerApp/CLAUDE.md`.
 
@@ -53,12 +53,12 @@ the workspace `memory/` folder.
 - XcodeGen: `project.yml` is the source of truth; `PlannerApp.xcodeproj/` is generated and
   gitignored. Run `xcodegen generate` after adding/removing files or changing settings.
 - The Mac target compiles `PlannerAppMac/` **plus** all of `PlannerApp/Models`,
-  `PlannerApp/Services`, `PlannerApp/Theme`, `PlannerApp/Assets.xcassets`, and eight
+  `PlannerApp/Services`, `PlannerApp/Theme`, `PlannerApp/Workforce`, `PlannerApp/Assets.xcassets`, and eight
   hand-listed iOS views (`ItemRow`, `FollowUpActionsView`, `AddItemView`, `ListsManagerView`,
   `ArchiveView`, `FeedbackView`, `AboutView`, `RemindersSettingsView`).
   - Any new file in those shared folders must build on macOS too (guard with `#if os(iOS)`).
   - Sharing another iOS view means adding it to the `PlannerAppMac` sources in `project.yml`.
-- `PRODUCT_NAME: LahLah Plan` → the app is `LahLah Plan.app`, binary `Contents/MacOS/LahLah Plan`
+- `PRODUCT_NAME: LahLah OPC` → the app is `LahLah OPC.app`, binary `Contents/MacOS/LahLah OPC`
   (`PRODUCT_MODULE_NAME` stays `Planner`).
 - Look: LahLah family tokens in `Views/LahLahStyle.swift` (`LL`, matching LahLah Video's
   `tokens.css`); accent is ember.
@@ -66,7 +66,7 @@ the workspace `memory/` folder.
   use it, not `.font(.caption)`, in views the Mac compiles (it is the system font on iPhone).
   Buttons and switches: `llButton()`, `LLSegmented`. Icons: `swift scripts/icon/make_icon.swift`.
 - Bundle id `com.tertiaryinfotech.plannerapp` (same as iOS), team `GU9WTSTX9M`, macOS 14+.
-- Mac overrides `CURRENT_PROJECT_VERSION` (currently "71") separately from the iOS base value;
+- Mac overrides `CURRENT_PROJECT_VERSION` (currently "72") separately from the iOS base value;
   `MARKETING_VERSION` is shared.
 - SwiftTerm is pinned `exactVersion: 1.11.2` — 1.12+ needs the Xcode Metal toolchain. Don't bump.
 
@@ -114,6 +114,13 @@ the workspace `memory/` folder.
   is the separate page window (`PageWindow`, `AgentBrowser.shared`) where reports
   (`<workspace>/reports/`), item pages and `planner://browse` open, with working Reply boxes;
   web links clicked in a terminal open in the default browser.
+- Workforce (Sidebar ▸ Workforce ▸ **Team & Agents**, `SidebarItem.team` → shared
+  `WorkforceHomeView`; module notes in `../PlannerApp/CLAUDE.md`). `Services/WorkforceMac.swift`
+  adds the Mac-only parts, started from the WindowGroup `.task` (so only once the main window
+  shows, like the other services): `WFClaudeCodeRunner` (runner `claude-code`: `claude -p` with a
+  per-run MCP endpoint on loopback for the agent's tools; read-only unless the agent has full
+  access), `WFLoopbackServer` + incoming webhooks (`POST /hooks/<id>` on 127.0.0.1 with a Bearer
+  secret → 202, anything else 404), and `WFClaudeAgentImportView` (import `~/.claude/agents`).
 - `Services/HermesBridge.swift` — agent ⇄ SwiftData bridge in the workspace
   `~/Library/Application Support/Planner/Hermes/`: `planner-state.json` snapshot (rewritten
   on every data change), `AGENTS.md` (+ `CLAUDE.md` = `@AGENTS.md`), `planner-log.txt`,
@@ -177,12 +184,22 @@ xcodegen generate
 # Debug build
 xcodebuild -project PlannerApp.xcodeproj -scheme PlannerAppMac -configuration Debug \
   -derivedDataPath build/mac-dev -allowProvisioningUpdates build
-open "build/mac-dev/Build/Products/Debug/LahLah Plan.app" --args -debugSidebar calendar -appearanceMode light
+open "build/mac-dev/Build/Products/Debug/LahLah OPC.app" --args -debugSidebar calendar -appearanceMode light
 ```
 
 - DEBUG launch args: `-debugSidebar <SidebarItem rawValue>` (e.g. `calendar`, `jobs`,
-  `updates`, `settings`), `-debugList <list name>`; `-appearanceMode light|dark|system` sets
+  `updates`, `settings`, `team`), `-debugList <list name>`; `-appearanceMode light|dark|system` sets
   the AppStorage default via the argument domain.
+- More DEBUG args: `-debugSnapshot <file.png>` saves the main window after 10 s and quits (window
+  capture without screen-recording permission; the sidebar material comes out blank);
+  `-seedSampleData -workforceDemo -workforceTeam` shows the demo team; `-seedSampleData
+  -workforceSelfTest <file>` runs a real hub task, an MCP listing and a webhook through the Claude
+  Code CLI on a throwaway team and writes the result.
+- **Launch-argument order:** AppKit reads arguments as `-key value` pairs. An odd number of
+  valueless flags before a valued pair makes a bare word look like a file to open, and the main
+  window (and every service started from it) never appears. Put valued pairs first and valueless
+  flags last: `-debugSidebar team -researchScript /nonexistent -appearanceMode light -seedSampleData
+  -workforceDemo`.
 - Standalone tests (no simulator): run line is at the top of `scripts/test-capture-edits.swift`
   and `scripts/test-follow-up-actions.swift`; `scripts/test-project-board.swift` (also writes the rendered boards for a
   look); `scripts/test-item-researcher.swift` covers research
@@ -192,22 +209,23 @@ open "build/mac-dev/Build/Products/Debug/LahLah Plan.app" --args -debugSidebar c
 
 ## Install and release
 
-- `./scripts/build-macos-dmg.sh` → `dist/LahLah Plan-<MARKETING_VERSION>.dmg`: Release build signed
-  with Developer ID (profile "PlannerAppMac Developer ID", `PlannerAppMacDevID.entitlements`),
+- `./scripts/build-macos-dmg.sh` → `dist/LahLah OPC-<MARKETING_VERSION>.dmg`: Release build signed
+  with Developer ID (profile "LahLah OPC Developer ID", `PlannerAppMacDevID.entitlements`),
   DMG signed, notarized with the ASC API key, stapled. Timestamp errors → just rerun.
 - Plain `xcodebuild build` injects `get-task-allow` and notarization fails; the script passes
   `CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO`. Use the script for anything distributed.
-- **Developer ID key unusable on this Mac (since Dec 2026):** CodeSign fails with
-  `errSecInternalComponent`; the API cannot make a new Developer ID certificate (Account Holder
-  only). Until one is made, install locally with the development profile "PlannerAppMac Dev Local"
-  (recipe in `~/.claude/skills/asc-api-submit/reference/lessons_log.md`, 2026-12-18); not notarized.
-- Install locally: `ditto "build/mac-dmg/Build/Products/Release/LahLah Plan.app" "/Applications/LahLah Plan.app"`
-  (quit it first). Opening it always launches `/Applications/LahLah Plan.app`, so a new
-  build does nothing until copied there. Afterwards `pgrep -fl 'MacOS/LahLah Plan'` must show only
+- Signing identity: the Developer ID Application certificate in
+  `~/Library/Keychains/tia-signing.keychain-db` (the script unlocks it from
+  `~/.config/tertiary/ios-signing/keychain.pass` and signs by SHA-1; override with `DEVID_SHA1` /
+  `SIGNING_KEYCHAIN`). The profile must include that certificate: "LahLah OPC Developer ID" was
+  made through the ASC API for it. The older login-keychain key fails with `errSecInternalComponent`.
+- Install locally: `ditto "build/mac-dmg/Build/Products/Release/LahLah OPC.app" "/Applications/LahLah OPC.app"`
+  (quit it first). Opening it always launches `/Applications/LahLah OPC.app`, so a new
+  build does nothing until copied there. Afterwards `pgrep -fl 'MacOS/LahLah OPC'` must show only
   `/Applications`. Stray registered copies (DerivedData, `build/`) make LaunchServices open
   the wrong one — trash them.
-- GitHub release (`gh release`, tags `vX.Y`): the asset must be named exactly `Planner.dmg`
-  (README links `releases/latest/download/Planner.dmg`), so copy/rename the dist file first.
+- GitHub release (`gh release`, tags `vX.Y`): the asset must be named exactly `LahLah-OPC.dmg`
+  (README links `releases/latest/download/LahLah-OPC.dmg`), so copy/rename the dist file first.
 
 ## Gotchas
 
@@ -222,7 +240,7 @@ open "build/mac-dev/Build/Products/Debug/LahLah Plan.app" --args -debugSidebar c
      xcodebuild -project PlannerApp.xcodeproj -scheme PlannerAppMac -configuration Debug \
        -derivedDataPath build/mac-schema -allowProvisioningUpdates \
        CODE_SIGN_ENTITLEMENTS=PlannerAppMac/PlannerAppMacDev.entitlements build
-     script -q /dev/null "build/mac-schema/Build/Products/Debug/LahLah Plan.app/Contents/MacOS/LahLah Plan" -initCloudKitSchema
+     script -q /dev/null "build/mac-schema/Build/Products/Debug/LahLah OPC.app/Contents/MacOS/LahLah OPC" -initCloudKitSchema
      ```
      (PTY needed or stdout is lost; look for `CK-SCHEMA: SUCCESS`; the run uses an in-memory
      store and exits. If it times out, `killall cloudd` and retry.)

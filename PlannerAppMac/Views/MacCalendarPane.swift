@@ -90,7 +90,7 @@ struct MacCalendarPane: View {
             Button("Delete", role: .destructive) { delete(item) }
             Button("Cancel", role: .cancel) { deletingItem = nil }
         } message: { item in
-            Text("“\(item.title)” will be removed from LahLah Plan on every device. Its calendar events are left alone.")
+            Text("“\(item.title)” will be removed from LahLah OPC on every device. Its calendar events are left alone.")
         }
     }
 

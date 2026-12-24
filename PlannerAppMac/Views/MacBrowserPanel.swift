@@ -48,7 +48,7 @@ final class AgentBrowser: NSObject, ObservableObject, Identifiable, WKNavigation
     /// Window title: the page's title, else its host or file name.
     var tabTitle: String {
         if !pageTitle.isEmpty { return pageTitle }
-        guard hasPage, let url = webView.url else { return "LahLah Plan Pages" }
+        guard hasPage, let url = webView.url else { return "LahLah OPC Pages" }
         return url.isFileURL ? url.lastPathComponent : (url.host ?? url.absoluteString)
     }
 

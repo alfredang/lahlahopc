@@ -30,7 +30,7 @@ struct CalendarSyncSection: View {
                         }
                     }
                 }
-                Toggle("Show calendar events in LahLah Plan", isOn: $importsEvents)
+                Toggle("Show calendar events in LahLah OPC", isOn: $importsEvents)
                 Button("Sync Now") { autoSync.runNow() }
             }
         } header: {
@@ -67,7 +67,7 @@ struct CalendarSyncSection: View {
     }
 
     private var footer: String {
-        var text = "Appointments sync both ways with every calendar ticked: each LahLah Plan appointment is added to all of them, and their events appear in LahLah Plan and are copied to the other ticked calendars. To sync with Google, add the account first in "
+        var text = "Appointments sync both ways with every calendar ticked: each LahLah OPC appointment is added to all of them, and their events appear in LahLah OPC and are copied to the other ticked calendars. To sync with Google, add the account first in "
         #if os(iOS)
         text += "Settings ▸ Apps ▸ Calendar ▸ Calendar Accounts."
         #else
@@ -78,7 +78,7 @@ struct CalendarSyncSection: View {
             text += "\n\nTick at least one calendar to start syncing."
         }
         if syncEnabled, !hasFullAccess {
-            text += "\n\nCalendar access is limited to adding events, so events can't be shown in LahLah Plan. Allow Full Access for LahLah Plan in "
+            text += "\n\nCalendar access is limited to adding events, so events can't be shown in LahLah OPC. Allow Full Access for LahLah OPC in "
             #if os(iOS)
             text += "Settings ▸ Privacy & Security ▸ Calendars."
             #else

@@ -43,7 +43,7 @@ struct MacSettingsPane: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: appearanceModeRaw) { AppearanceController.shared.defaultDidChange() }
-                Text("LahLah Plan starts in this mode; System follows the Mac's appearance. The sun/moon button in the toolbar (⇧⌘D) flips Light ↔ Dark for the current session.")
+                Text("LahLah OPC starts in this mode; System follows the Mac's appearance. The sun/moon button in the toolbar (⇧⌘D) flips Light ↔ Dark for the current session.")
                     .font(.ll(.caption))
                     .foregroundStyle(Theme.secondaryText)
             }
@@ -113,7 +113,7 @@ struct MacSettingsPane: View {
 
     private var backgroundSection: some View {
         Section("Run in background") {
-            Toggle("Open LahLah Plan at login", isOn: $opensAtLogin)
+            Toggle("Open LahLah OPC at login", isOn: $opensAtLogin)
                 .onChange(of: opensAtLogin) { setOpensAtLogin(opensAtLogin) }
             if let loginItemError {
                 Text(loginItemError).font(.ll(.caption)).foregroundStyle(.orange)
@@ -130,7 +130,7 @@ struct MacSettingsPane: View {
                     lidSleepError = PowerSettings.setPowerOnScheduled(on)
                     powersOnDaily = PowerSettings.isPowerOnScheduled
                 }))
-            Text("If the Mac was shut down overnight it starts itself at 06:55, so the 07:03 brief and 07:30 Morning Updates still run (macOS asks for your password). LahLah Plan opens at login and keeps running after its window is closed.")
+            Text("If the Mac was shut down overnight it starts itself at 06:55, so the 07:03 brief and 07:30 Morning Updates still run (macOS asks for your password). LahLah OPC opens at login and keeps running after its window is closed.")
                 .font(.ll(.caption))
                 .foregroundStyle(Theme.secondaryText)
             Text("Keeps reminders and the agent working when the MacBook lid is shut. This stops the whole Mac from sleeping (macOS asks for your password to change it) — it stays warm and drains the battery when unplugged, so don't leave it on in a bag.")
@@ -182,8 +182,8 @@ struct MacSettingsPane: View {
                 .font(.ll(.caption))
                 .foregroundStyle(Theme.secondaryText)
             Text(deliveryRaw == WhatsAppDelivery.hermes.rawValue
-                 ? "Sent automatically through Hermes's WhatsApp bridge. One-time setup in Terminal: run `hermes whatsapp`, scan the QR code with WhatsApp, then restart the gateway (`hermes gateway restart`). LahLah Plan must be running at the scheduled time (it can sit in the background); a reminder missed while the Mac slept is sent on wake if it's less than 4 hours late."
-                 : "Opens WhatsApp with the reminder already typed — press Send. Needs no setup, but someone has to be at the Mac. LahLah Plan must be running at the scheduled time.")
+                 ? "Sent automatically through Hermes's WhatsApp bridge. One-time setup in Terminal: run `hermes whatsapp`, scan the QR code with WhatsApp, then restart the gateway (`hermes gateway restart`). LahLah OPC must be running at the scheduled time (it can sit in the background); a reminder missed while the Mac slept is sent on wake if it's less than 4 hours late."
+                 : "Opens WhatsApp with the reminder already typed — press Send. Needs no setup, but someone has to be at the Mac. LahLah OPC must be running at the scheduled time.")
                 .font(.ll(.caption))
                 .foregroundStyle(Theme.secondaryText)
         }

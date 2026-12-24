@@ -87,7 +87,7 @@ enum HermesBridge {
             let skill = """
             ---
             name: \(hermesSkillName)
-            description: The LahLah Plan Mac app — the user's to-dos, APPOINTMENTS, meetings, reminders and lists. Use for any request to add, find, reschedule, complete, move or list tasks or appointments while running in the LahLah Plan app's terminal panel.
+            description: The LahLah OPC Mac app — the user's to-dos, APPOINTMENTS, meetings, reminders and lists. Use for any request to add, find, reschedule, complete, move or list tasks or appointments while running in the LahLah OPC app's terminal panel.
             ---
 
             \(agentsInstructions)
@@ -425,7 +425,7 @@ enum HermesBridge {
                 return "ERROR: missing file or url"
             }
             Task { @MainActor in AgentBrowser.shared.open(target, readAccess: target.isFileURL ? HermesBridge.workspaceURL : nil) }
-            return "OK: opened \(target.isFileURL ? target.lastPathComponent : target.absoluteString) in LahLah Plan's page window"
+            return "OK: opened \(target.isFileURL ? target.lastPathComponent : target.absoluteString) in LahLah OPC's page window"
 
         case "orderlists":
             // names=A,B,C — sibling lists (same parent) in the order wanted. Siblings not
@@ -511,7 +511,7 @@ enum HermesBridge {
 
     private static let helperScript = """
     #!/bin/sh
-    # LahLah Plan bridge helper (written by the LahLah Plan app — edits are overwritten).
+    # LahLah OPC bridge helper (written by the LahLah OPC app — edits are overwritten).
     # Sends one command to the running app and prints its result.
     #   planner 'add?title=Lunch with Sam&kind=appointment&date=2026-07-15 13:00'
     # A full planner://… URL works too. Encode a literal & = + % in a value as %26 %3D %2B %25.
@@ -535,7 +535,7 @@ enum HermesBridge {
       sleep 0.2
       i=$((i + 1))
     done
-    echo "QUEUED: LahLah Plan did not answer within 10 s (is the app running?). The command stays queued and runs when LahLah Plan opens."
+    echo "QUEUED: LahLah OPC did not answer within 10 s (is the app running?). The command stays queued and runs when LahLah OPC opens."
     exit 1
 
     """
@@ -704,11 +704,11 @@ enum HermesBridge {
     private static var workspacePathForDocs: String { workspaceURL.path }
 
     private static var agentsInstructions: String { """
-    # LahLah Plan — Hermes Agent Bridge
+    # LahLah OPC — Hermes Agent Bridge
 
-    You are running inside the terminal panel of the **LahLah Plan** macOS app.
+    You are running inside the terminal panel of the **LahLah OPC** macOS app.
 
-    LahLah Plan is the owner's business operating system, not just a to-do list. It should help them
+    LahLah OPC is the owner's business operating system, not just a to-do list. It should help them
     **set goals and strategise the business to reach higher revenue and ROI, and manage all their
     projects (in-house and client) and their clients**, in one place, with visuals and HTML
     content, and with agents doing the legwork. Agents never delete, send or submit on their own
@@ -718,9 +718,9 @@ enum HermesBridge {
     lists conversationally — e.g. "add buy milk tomorrow", "move the n8n task to AI-LMS-TMS", "rename X to Y",
     "mark the dentist appointment done", "what's on today?".
 
-    **In this panel the LahLah Plan app is the source of truth for to-dos and appointments.**
+    **In this panel the LahLah OPC app is the source of truth for to-dos and appointments.**
     When the user asks to add, change or look up a task or appointment ("add this to my
-    appointments", a screenshot of an invitation, "what's on tomorrow?"), do it in LahLah Plan
+    appointments", a screenshot of an invitation, "what's on tomorrow?"), do it in LahLah OPC
     with the commands below — not in Obsidian notes, a kanban board or any other file —
     unless the user explicitly names another place.
 
@@ -742,7 +742,7 @@ enum HermesBridge {
 
     ## Editing the planner
 
-    Run each command with the bridge helper. It hands the command to the running LahLah Plan
+    Run each command with the bridge helper. It hands the command to the running LahLah OPC
     app and prints the result (`OK: …`, or `ERROR: …` with exit status 1):
 
     ```bash
@@ -759,7 +759,7 @@ enum HermesBridge {
 
     **Content is a page, not a to-do.** A client overview, a project brief, a research write-up —
     any HTML report that is something to *read* rather than something to *do* — is
-    `kind=page`. Pages show in their list and under Pages, open in LahLah Plan's page window when
+    `kind=page`. Pages show in their list and under Pages, open in LahLah OPC's page window when
     clicked, and are never checked off, archived as done, prioritised or pinned as work.
     Never file a page as a Critical to-do to make it visible: it is always visible. Adding a
     page whose list already has one with that title updates it (no duplicates), e.g.
@@ -778,12 +778,12 @@ enum HermesBridge {
     | Set notes | `planner://note?id=ab12cd34&notes=…` |
     | Assign | `planner://assign?title=Setup%20exams&to=Ngooi` (empty `to` unassigns) |
     | Meeting link (appointments) | `planner://link?id=ab12cd34&url=meet.google.com/abc-defg-hij` (empty `url` removes it; `add` also takes `link=`) |
-    | Page link (pages, to-dos) | `planner://link?id=ab12cd34&url=2026-10-30-acme-overview.html` — clicking the item on the Mac then opens that page in LahLah Plan's page window (Edit… is in its right-click menu). `url` = a report in `reports/` (bare `<file>.html` or `reports/<file>.html`), an absolute file path, or an https URL; empty removes it. `planner://page?id=…&url=…` does the same for any item; `add` takes `page=` (or `link=` on a page or to-do). Shown as `pageLink` in the snapshot. |
+    | Page link (pages, to-dos) | `planner://link?id=ab12cd34&url=2026-10-30-acme-overview.html` — clicking the item on the Mac then opens that page in LahLah OPC's page window (Edit… is in its right-click menu). `url` = a report in `reports/` (bare `<file>.html` or `reports/<file>.html`), an absolute file path, or an https URL; empty removes it. `planner://page?id=…&url=…` does the same for any item; `add` takes `page=` (or `link=` on a page or to-do). Shown as `pageLink` in the snapshot. |
     | Priority (to-dos) | `planner://priority?id=ab12cd34&level=high` (`critical`, `high`, `medium`, `low`; Critical/High auto-pin) |
     | New list | `planner://newlist?name=Errands` (optional `parent=Clients` nests it as a sub-list, and moves it there if it already exists; refused if more than one list has either name) |
     | Rename list | `planner://renamelist?name=Errands&to=Chores` (items and sub-lists are kept; refused if another list already has that name) |
     | Reorder lists | `planner://orderlists?names=Alfred,Projects,Clients` — lists sharing one parent (or all top-level), in the order wanted; unnamed siblings follow in their current order. Sub-lists move with their parent. One call per level. |
-    | Show a page | `planner://browse?file=2026-10-09-oracle.html` opens a report from `reports/` in LahLah Plan's page window; `planner://browse?url=https://…` opens any web page or absolute file path |
+    | Show a page | `planner://browse?file=2026-10-09-oracle.html` opens a report from `reports/` in LahLah OPC's page window; `planner://browse?url=https://…` opens any web page or absolute file path |
     | ATO status | `planner://atostatus?list=ACME%20PTE%20LTD&status=ongoing` (`successful`, `ongoing`, `rejected`, `none`), only for lists under ATO PROJECTS, SWDA ATO PROJECTS or IBF ATO PROJECTS; colours the folder green, brown or red. Set `successful` or `rejected` only once the outcome is confirmed |
     | Delete list | `planner://deletelist?name=Errands` — **disabled by default, see below** |
 
@@ -792,7 +792,7 @@ enum HermesBridge {
       time/place), `page` (HTML content to read — no date, no priority, never done),
       `goal` (a business goal the owner set in Sidebar ▸ Goals; `date` = target date) or
       `idea` (an idea to explore, Sidebar ▸ Ideas — no date, never done).
-    * **New goals and ideas are researched automatically:** LahLah Plan has Nova write the page
+    * **New goals and ideas are researched automatically:** LahLah OPC has Nova write the page
       (review, market research, competitors, features, recommendations, strategy, steps) and
       links it, about 10 minutes later. Just add the item. Don't write or link a page for one
       yourself unless asked; the owner redoes a page with Research Again on it.
@@ -835,7 +835,7 @@ enum HermesBridge {
     Save report pages as self-contained HTML in `reports/` next to this file
     (`reports/<yyyy-MM-dd>-<agent>.html`) and list them newest-first in `reports/index.json`:
     `[{"file":"2026-10-09-oracle.html","title":"Oracle CEO Review","agent":"Oracle","date":"2026-10-09","summary":"one line","url":"https://claude.ai/artifact/… (optional)"}]`.
-    LahLah Plan's Updates and page window list them automatically; use `browse` to bring one up.
+    LahLah OPC's Updates and page window list them automatically; use `browse` to bring one up.
 
     ## Project boards
 
@@ -858,7 +858,7 @@ enum HermesBridge {
     ## Verifying
 
     The helper prints each command's result, and the snapshot is refreshed right after —
-    re-read it when you need the new state. If the helper prints `QUEUED:`, LahLah Plan isn't
+    re-read it when you need the new state. If the helper prints `QUEUED:`, LahLah OPC isn't
     running: the command waits and runs when the app opens — tell the user. Every result
     is also appended to `planner-log.txt`.
 

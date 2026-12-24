@@ -112,6 +112,9 @@ struct PlannerMacApp: App {
                     // Two-way Calendar (Google) sync; also catches edits made by the agents
                     // through the bridge and changes arriving from the iPhone via iCloud.
                     CalendarAutoSync.shared.start(container: container)
+                    // The team of people and AI agents; on the Mac they can run on Claude Code.
+                    Workforce.shared.attach(container: container)
+                    WorkforceMacSupport.shared.start()
                 }
                 // Route planner:// URL events (the Hermes bridge) into THIS window.
                 // Without this, every external URL spawns a brand-new window.
@@ -157,4 +160,25 @@ final class PlannerMacAppDelegate: NSObject, NSApplicationDelegate {
         // Before the terminal panel starts Hermes, so its `-s planner-app` skill exists.
         HermesBridge.prepareWorkspace()
     }
+
+    #if DEBUG
+    /// `-workforceSelfTest <file>` must not depend on a window opening.
+    /// `-debugSnapshot <file.png>` saves a picture of the main window after ten seconds and quits,
+    /// so a screen can be checked without screen-recording permission.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if let path = UserDefaults.standard.string(forKey: "debugSnapshot") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10) {
+                if let window = NSApp.windows.first(where: { $0.isVisible && $0.frame.height > 300 }),
+                   let frame = window.contentView?.superview ?? window.contentView,
+                   let bitmap = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) {
+                    frame.cacheDisplay(in: frame.bounds, to: bitmap)
+                    try? bitmap.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+                }
+                NSApp.terminate(nil)
+            }
+        }
+        guard UserDefaults.standard.string(forKey: "workforceSelfTest") != nil else { return }
+        MainActor.assumeIsolated { WorkforceMacSupport.shared.start() }
+    }
+    #endif
 }

@@ -25,18 +25,18 @@ enum LL {
     static let dangerSoft = Theme.dynamic(0xFDE6E3, 0x46201D)
 }
 
-/// The wordmark at the top of the sidebar: the icon's calendar in a white disc with an ember
+/// The wordmark at the top of the sidebar: the icon's org chart in a white disc with an ember
 /// ring, then the name, as LahLah Video's header does.
 struct LahLahWordmark: View {
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "calendar")
-                .font(.system(size: 12, weight: .bold))
+            Image(systemName: "rectangle.connected.to.line.below")
+                .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Color(red: 0.1, green: 0.1, blue: 0.12))
                 .frame(width: 26, height: 26)
                 .background(.white, in: Circle())
                 .overlay(Circle().strokeBorder(LL.ember, lineWidth: 2))
-            Text("LahLah Plan")
+            Text("LahLah OPC")
                 .font(.ll(size: 15, weight: .bold))
                 .foregroundStyle(LL.ink)
             Spacer(minLength: 0)

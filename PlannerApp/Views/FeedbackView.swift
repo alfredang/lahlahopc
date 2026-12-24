@@ -6,8 +6,14 @@ struct FeedbackView: View {
 
     @Environment(\.openURL) private var openURL
 
-    @State private var title = ""
-    @State private var message = ""
+    @State private var title: String
+    @State private var message: String
+
+    /// Prefilled when another screen reports something (an AI answer, a run).
+    init(title: String = "", message: String = "") {
+        _title = State(initialValue: title)
+        _message = State(initialValue: message)
+    }
 
     private var canSend: Bool {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

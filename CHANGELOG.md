@@ -1,5 +1,20 @@
 # Changelog
 
+## [4.0] — 2026-12-24
+
+- The app is now **LahLah OPC** (One Person Company): run a company as one person with a team of AI agents and people, beside your planner and calendar. New icon with an org chart
+- New **Workforce** tab (Team & Agents on Mac): build your team and set up each AI agent with a name, role, instructions, manager, tools, skills, model, schedules and webhooks
+- Org chart you can edit: change who reports to whom, and pick the coordinator
+- Three ways to give work: Hub and Spoke (a coordinator hands work to its team), Kanban (a board the agents work through) and A2A (agents message each other)
+- Agents can run on Claude, OpenAI, DeepSeek, GLM, Kimi or OpenRouter with your own API key, kept in the Keychain on your device. Nothing is sent before you agree, and nothing is sent to us
+- Plug in tools with MCP connectors, and write skills once to share between agents
+- Agents can read and add your to-dos and appointments
+- Every run is kept on your device with the steps it took, and you can report a problem with an answer
+- Your team syncs between your iPhone, iPad and Mac through iCloud, and exports to a file you can import on Windows or Android
+- On Mac: agents can also run on Claude Code with no API key, your existing Claude Code agents can be imported, and other apps can start an agent through a local webhook
+- Privacy Policy and Terms of Use links on the About page
+- On Mac, also new since the 3.1 download: a Claude Code and Codex chat panel beside your planner
+
 ## [3.2] — 2026-12-24
 
 - Planner is now **LahLah Plan**, with a new icon in the LahLah family style and its ember colour in light and dark

@@ -2,9 +2,10 @@ import SwiftUI
 import SwiftData
 
 /// Root navigation. House-style bottom tabs: the app's content first, then Feedback + About.
+/// The iPhone shows the first four and puts the rest under More.
 struct MainTabView: View {
     private enum Tab: Hashable {
-        case planner, calendar, archive, settings, feedback, about
+        case planner, workforce, calendar, archive, settings, feedback, about
     }
 
     @State private var selection: Tab = .planner
@@ -36,7 +37,9 @@ struct MainTabView: View {
     init() {
         #if DEBUG
         // Screenshot/test helper: `-openPlanner` (etc.) jumps straight to a tab at launch.
-        if CommandLine.arguments.contains("-openPlanner") {
+        if CommandLine.arguments.contains("-openWorkforce") {
+            _selection = State(initialValue: .workforce)
+        } else if CommandLine.arguments.contains("-openPlanner") {
             _selection = State(initialValue: .planner)
         } else if CommandLine.arguments.contains("-openCalendar") {
             _selection = State(initialValue: .calendar)
@@ -44,6 +47,8 @@ struct MainTabView: View {
             _selection = State(initialValue: .planner)
         } else if CommandLine.arguments.contains("-openSettings") || CommandLine.arguments.contains("-openAppearance") {
             _selection = State(initialValue: .settings)
+        } else if CommandLine.arguments.contains("-openAbout") {
+            _selection = State(initialValue: .about)
         }
         #endif
     }
@@ -52,8 +57,13 @@ struct MainTabView: View {
         TabView(selection: $selection) {
             // Updates, Tasks and Appointments share the Planner's top navigation.
             TodoListView()
-                .tabItem { Label("LahLah Plan", systemImage: "checklist") }
+                .tabItem { Label("Planner", systemImage: "checklist") }
                 .tag(Tab.planner)
+
+            // The team of people and AI agents: work, org chart, runs and setup.
+            WorkforceHomeView()
+                .tabItem { Label("Workforce", systemImage: "person.3.fill") }
+                .tag(Tab.workforce)
 
             CalendarView()
                 .tabItem { Label("Calendar", systemImage: "calendar") }

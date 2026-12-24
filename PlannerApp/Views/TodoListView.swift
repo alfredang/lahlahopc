@@ -84,7 +84,7 @@ struct TodoListView: View {
 
     private var navigationTitle: String {
         if section != .updates, case .list = filter, let list = currentList { return list.name }
-        return "LahLah Plan"
+        return "LahLah OPC"
     }
 
     /// Everything of this tab's kind (the tab never mixes to-dos and appointments).

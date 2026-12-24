@@ -50,8 +50,8 @@ enum FollowUpDigest {
         add("Overdue", open.overdue)
 
         let hidden = open.critical.count + open.overdue.count - maxLines
-        if hidden > 0 { lines += ["", "…and \(hidden) more in LahLah Plan."] }
-        lines += ["", "— LahLah Plan"]
+        if hidden > 0 { lines += ["", "…and \(hidden) more in LahLah OPC."] }
+        lines += ["", "— LahLah OPC"]
         return lines.joined(separator: "\n")
     }
 

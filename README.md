@@ -1,31 +1,82 @@
-# LahLah Plan — AI To-Do & Planner for iOS & macOS
+# LahLah OPC — AI Workforce, Planner & Calendar for iOS, macOS, Windows & Android
 
-A native iOS + macOS app for managing **to-dos and appointments by voice or touch**. Speak
-naturally — *"Lunch with Sam tomorrow at 1pm"* — and on-device intelligence turns it into a
-scheduled appointment; *"Buy groceries"* becomes a to-do. See every appointment written into a
-month calendar (with Singapore public holidays marked), check what's **Upcoming** day by day,
-get a morning summary of today's appointments, and organize everything into your own lists —
-all synced across your iPhone and Mac through your personal iCloud, with full undo.
+**OPC = One Person Company.** LahLah OPC lets one person run a company with a team of **AI agents
+and people**: build the team, draw the org chart, set up each agent (name, role, instructions,
+manager, tools, skills, model, schedules, webhooks) and hand out work in three ways — **Hub and
+Spoke**, **Kanban** or **A2A**. The same app keeps your **to-dos, appointments, calendar and
+projects**, by voice or touch, synced across your iPhone, iPad and Mac through your private iCloud.
 
-<a href="https://apps.apple.com/app/tertiary-planner/id6785397240">
+Formerly LahLah OPC and Tertiary Planner. Your tasks, appointments and lists are unchanged.
+
+<a href="https://apps.apple.com/app/id6785397240">
   <img src="https://toolbox.marketingtools.apple.com/api/badges/download-on-the-app-store/black/en-us?releaseDate=1751500800" alt="Download on the App Store" height="54">
 </a>
 &nbsp;
-<a href="https://github.com/alfredang/lahlahplanapp/releases/latest/download/Planner.dmg">
+<a href="https://github.com/alfredang/lahlahopc/releases/latest/download/LahLah-OPC.dmg">
   <img src="https://img.shields.io/badge/%EF%A3%BF%20Download%20for%20Mac-DMG-2C2C2C?style=for-the-badge" alt="Download for Mac (DMG)" height="54">
 </a>
+&nbsp;
+<a href="https://github.com/alfredang/lahlahopc_windows/releases/latest/download/LahLah-OPC-Setup.exe">
+  <img src="https://img.shields.io/badge/Download%20for%20Windows-EXE-0078D4?style=for-the-badge" alt="Download for Windows (EXE)" height="54">
+</a>
+&nbsp;
+<a href="https://play.google.com/store/apps/details?id=com.tertiaryinfotech.tertiaryplannerapp">
+  <img src="https://img.shields.io/badge/Get%20it%20on-Google%20Play-34A853?style=for-the-badge&logo=googleplay&logoColor=white" alt="Get it on Google Play" height="54">
+</a>
 
-> **iPhone / iPad:** get it on the
-> [App Store](https://apps.apple.com/app/tertiary-planner/id6785397240).
-> **Mac:** [download the DMG](https://github.com/alfredang/lahlahplanapp/releases/latest/download/Planner.dmg),
-> open it, and drag the app onto **Applications** — no App Store needed. Both apps sync
-> through the same private iCloud database.
+| Platform | Get it | Source |
+|---|---|---|
+| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) | this repo (`PlannerApp/`) |
+| Mac | [LahLah-OPC.dmg](https://github.com/alfredang/lahlahopc/releases/latest/download/LahLah-OPC.dmg): open it and drag the app onto **Applications** (signed and notarized, no App Store needed) | this repo (`PlannerAppMac/`) |
+| Windows | [LahLah-OPC-Setup.exe](https://github.com/alfredang/lahlahopc_windows/releases/latest/download/LahLah-OPC-Setup.exe) (unsigned: Windows SmartScreen asks you to confirm) | [lahlahopc_windows](https://github.com/alfredang/lahlahopc_windows) |
+| Android | [Google Play](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.tertiaryplannerapp) | [lahlahopc_android](https://github.com/alfredang/lahlahopc_android) |
 
-![LahLah Plan — month calendar with appointments written into each day](screenshot.png)
+The iPhone, iPad and Mac apps share one private iCloud database. A team moves to Windows or
+Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read the same
+`workforce.json` ([format](docs/WORKFORCE-SPEC.md)).
 
-## Features
+![LahLah OPC — org chart, team and work on iPhone](docs/workforce.png)
 
-- 🗓️ **One LahLah Plan page, two tabs** — **To-Do** (All Tasks · Pinned Tasks) and **Appointment**
+![LahLah OPC for Mac — month calendar with appointments written into each day](screenshot.png)
+
+## AI Workforce
+
+- 🧑‍🤝‍🧑 **Team of agents and people** — the **Workforce** tab (Team & Agents on Mac) lists your AI
+  agents and your people. A starter team (Atlas the coordinator, Nova the researcher, Quill the
+  writer) is there on first use.
+- ⚙️ **Every agent is configurable** — name, role, system prompt (instructions), manager, tools,
+  skills, model, schedules and webhooks, plus which built-in tools (planner, board) it may use.
+- 🌳 **Org chart you can edit** — see who reports to whom, tap a member to move them under
+  another manager, and pick the coordinator.
+- 🤝 **Three ways to work together**
+  - **Hub and Spoke** — give one task to the coordinator; it splits the work and hands the parts
+    to its direct reports, then puts the answers together.
+  - **Kanban** — put cards on a board (Triage, To do, Running, Blocked, Review, Done). The
+    coordinator triages new cards and each agent works through the ones assigned to it.
+  - **A2A** — agents message each other directly to finish a job.
+- 🧠 **Your choice of model** — Claude, OpenAI, DeepSeek, GLM, Kimi or OpenRouter, with **your own
+  API key** kept in the Keychain on your device. On the Mac an agent can also run on **Claude
+  Code** with no key.
+- 🔌 **Tools through MCP** — connect MCP servers (HTTP) and choose which agents may use them.
+  Built-in tools let agents read and add your to-dos and appointments, add Kanban cards and hand
+  work to each other.
+- 📚 **Skills** — write a skill once (instructions for a kind of job) and share it between agents.
+- ⏱️ **Schedules and webhooks** — run an agent on an interval, daily, weekly or by cron, and
+  call a URL when a run finishes. On Mac and Windows another app can also start an agent through a local webhook.
+  Schedules run while the app is open on a device with **Run agents on this device** on.
+- 🧾 **Runs you can inspect** — every run is kept on your device with the steps it took, and each
+  answer has a **Report a problem** button.
+- 🔒 **Nothing is sent before you agree** — the first task shows what goes to which provider and
+  asks. Requests go from your device straight to the provider you chose; there is no LahLah
+  server in between.
+- ☁️ **One team everywhere** — the team syncs between iPhone, iPad and Mac through iCloud, and
+  exports to a file for Windows and Android.
+- 📥 **Import your Claude Code agents (Mac)** — bring the agents in `~/.claude/agents` into the
+  team in one step.
+
+## Planner, calendar and projects
+
+- 🗓️ **One Planner page, two tabs** — **To-Do** (All Tasks · Pinned Tasks) and **Appointment**
   (Today · Upcoming) sit as top tabs on a single page, so a list never mixes the two kinds.
 - ⏭️ **Upcoming, by date** — everything with a date, broken down into **Today**, **Tomorrow**
   and each day after, with anything overdue gathered on top. On the Mac, **Appointments**
@@ -60,7 +111,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   place and meeting link as a card to check — say *"add this to appointment"* (with the
   screenshot or after it) or tap **Add**. Follow-ups like *"make it 4pm"* change the draft; the
   classic form is one tap away. Added appointments go to your ticked calendars and the Mac.
-- 💬 **Capture bar** — a chatbot-style bar at the bottom of the LahLah Plan: type or dictate what
+- 💬 **Capture bar** — a chatbot-style bar at the bottom of the Planner tab: type or dictate what
   you need and the assistant drafts a nicely worded entry and saves it instantly; the new row
   is the feedback, and the toolbar Undo takes it back.
 - 🍎 **Apple Intelligence on-device** — on iOS/macOS 26+ devices with the system model, the
@@ -113,15 +164,15 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   above the rest, and the **Pinned** view collects them.
 - 🗑️ **Delete from the Calendar** — on iPhone, swipe an appointment left in the month view or
   the list and tap **Delete**; on Mac, click the trash icon at the top right of the appointment
-  (or right-click ▸ Delete…) and confirm. It leaves LahLah Plan on every device; the event in your
+  (or right-click ▸ Delete…) and confirm. It leaves LahLah OPC on every device; the event in your
   Google or Apple calendar is left as it is.
 - 👤 **Delegate with Assign to** — put someone's name on an item and it leaves your queue:
   the smart views show only your own work (unassigned, or assigned to you), while that
   person's list shows theirs. Set who "you" are in Settings ▸ Me.
 - 📆 **Two-way Calendar sync** — keep appointments in step with the calendars you tick (for
   example a personal and a work Google account added in iOS Settings): each appointment is
-  copied to all of them, and events from any of them come into LahLah Plan. Classes are read-only:
-  LahLah Plan shows them but never creates, copies or edits a class event (classes and their Meet
+  copied to all of them, and events from any of them come into LahLah OPC. Classes are read-only:
+  LahLah OPC shows them but never creates, copies or edits a class event (classes and their Meet
   links come only from the training system). Google Meet links are kept exactly as they are; a
   copy never gets a new Meet. EventKit only, off until enabled.
 - ❓ **"Did this happen?"** — an appointment that's over but never ticked asks instead of
@@ -130,7 +181,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   appointment and its calendar event, and notes where it moved from. A comment opens right under the
   row, is saved in the appointment's notes and syncs to every device. On the Mac, **Atlas**
   (the Digital Workforce schedule agent) answers each comment on the spot: it checks Gmail,
-  Calendar and LahLah Plan, says what to do next and saves any message as an unsent Gmail draft.
+  Calendar and LahLah OPC, says what to do next and saves any message as an unsent Gmail draft.
   Its answer appears under your comment on the iPhone too.
 - ✅ **Follow-up actions** — add follow-up to-dos straight from an appointment; they show
   under it and in your To-Do queue.
@@ -139,13 +190,13 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
 - ☁️ **iCloud sync** — SwiftData + CloudKit mirrors your data to your private iCloud database
   across iPhone, iPad and Mac, with a live sync status, last-sync time and **Sync Now** in
   Settings, plus a refresh button on the iPhone Calendar and report pages and pull-to-refresh
-  on the LahLah Plan, Calendar and Updates tabs. The Calendar shows when the phone last synced, so stale data is easy to spot.
+  on the Planner, Calendar and Updates tabs. The Calendar shows when the phone last synced, so stale data is easy to spot.
 - 🖥 **macOS desktop edition** — a two-column Mac app that opens on the **Calendar**. The sidebar is grouped
-  into sections: **Strategy** (Updates, Goals, Ideas), **Workforce** (Human Workforce, Trainers,
+  into sections: **Strategy** (Updates, Goals, Ideas), **Workforce** (Team & Agents, Human Workforce, Trainers,
   Agent Workforce, Agent Jobs, Hermes Agent), **Schedule** (Today, Appointments, Calendar),
   **Projects** (each project folder), **Tasks** (To-Do, Pinned), **Content**
   (Pages), **Logs**, then your own lists; the item list with the capture bar is on the right. Distributed as a
-  [DMG](https://github.com/alfredang/lahlahplanapp/releases/latest/download/Planner.dmg); build it
+  [DMG](https://github.com/alfredang/lahlahopc/releases/latest/download/LahLah-OPC.dmg); build it
   yourself with `./scripts/build-macos-dmg.sh`.
 - 💚 **WhatsApp digests (Mac)** — today's appointments at 8 am and tomorrow's at 3 pm (times
   adjustable), sent automatically through the Hermes WhatsApp bridge or opened in WhatsApp
@@ -174,7 +225,7 @@ all synced across your iPhone and Mac through your personal iCloud, with full un
   schedule and model and a chat button; full-screen window; a who-owns-what table below), a chat with any agent, and an **Agent Jobs** view of every background job on the Mac
   (the Digital Workforce scheduler, Hermes and OpenClaw cron, WhatsApp reminders). Each agent shows
   with its role, e.g. **Atlas CSO**, **Muse CMO**. Reports, item pages and claude.ai artifacts open
-  in LahLah Plan's own page window, where report Reply boxes work.
+  in LahLah OPC's own page window, where report Reply boxes work.
 - 👥 **Human Workforce and Trainers (Mac only)** — opening **Human Workforce** shows a horizontal
   staff and intern org chart, and **Trainers** a concise trainer directory (sorted by recent
   classes, with certification and skill tags and search). Every staff member, intern and trainer has
@@ -244,7 +295,16 @@ PlannerApp/                             — iOS app + code shared with the Mac t
 │               DuplicateAudit.swift    — same-list, same-title, same-day duplicate detection
 │               ModelUndoSupport.swift  — system undo/redo for all SwiftData changes
 ├── Theme/      Theme.swift             — colour tokens, accent themes, appearance choice
-└── Views/      MainTabView, TodoListView (LahLah Plan: To-Do | Appointment), CalendarView
+├── Workforce/  WorkforceModels.swift   — team file (workforce.json): members, skills, MCP
+│                                         servers, schedules, webhooks, board, coordinator rule
+│               WorkforceEngine.swift   — runs agents: Hub and Spoke, Kanban, A2A, tool loop
+│               WorkforceProviders.swift — Claude, OpenAI, DeepSeek, GLM, Kimi, OpenRouter
+│               WorkforceMCP.swift      — MCP client (streamable HTTP)
+│               WorkforceStore.swift    — load/save, iCloud key-value sync and merge, export
+│               WorkforceSchedule.swift — when a schedule is due
+│               WorkforcePlatform.swift — Keychain keys, planner tools, device settings
+│               WorkforceHomeView, WorkforceTeamViews, WorkforceSetupViews — the Workforce UI
+└── Views/      MainTabView, TodoListView (Planner: To-Do | Appointment), CalendarView
                 (month grid + list), ArchiveView, AddItemView, ListsManagerView
                 (+ ListDetailView), RemindersSettingsView (Settings), ItemRow,
                 FollowUpActionsView, UpdatesView,
@@ -254,7 +314,9 @@ PlannerApp/                             — iOS app + code shared with the Mac t
 PlannerAppMac/                          — macOS desktop edition (DMG)
 ├── CLAUDE.md                           — notes for AI coding agents (build, release, gotchas)
 ├── App/        PlannerMacApp.swift     — @main, same schema + iCloud container
-├── Services/   HermesBridge.swift      — command bridge (file inbox/outbox) + JSON state
+├── Services/   WorkforceMac.swift      — Claude Code runner, local webhook listener,
+│                                         import of Claude Code agents
+│               HermesBridge.swift      — command bridge (file inbox/outbox) + JSON state
 │                                         snapshot + Hermes skill/AGENTS.md workspace
 │               WhatsAppReminders.swift — daily WhatsApp digests of appointments
 │               AppearanceController.swift — Light/Dark/System for the Mac app
@@ -286,13 +348,15 @@ PlannerAppMac/                          — macOS desktop edition (DMG)
                 LahLahVoiceLink.swift   — mic button: dictate to the agent with LahLah Voice
                 MacSettingsPane.swift   — owner, appearance, WhatsApp, agent safety
 
-PlannerAppUITests/                      — iOS UI tests (navigation, appointment edits, calendar swipe-to-delete)
+PlannerAppUITests/                      — iOS UI tests (navigation, appointment edits, calendar swipe-to-delete,
+                                          Workforce team, org chart, Kanban, runs, About links)
 
 scripts/build-macos-dmg.sh              — Release build → signed, notarized DMG
 scripts/test-*.swift                    — standalone regression tests (capture-bar edits,
                                           follow-up actions, goal and idea research,
-                                          project boards)
-scripts/icon/make_icon.py               — draws the iOS + Mac app icons
+                                          project boards, the Workforce engine)
+scripts/icon/make_icon.swift            — draws the iOS + Mac app icons
+docs/WORKFORCE-SPEC.md                  — the workforce.json format shared by all four apps
 ```
 
 ## Getting Started
@@ -314,7 +378,7 @@ xcodebuild test -project PlannerApp.xcodeproj -scheme PlannerApp \
 
 # Standalone regression tests (no simulator) — the run line is at the top of each file
 head -6 scripts/test-capture-edits.swift scripts/test-follow-up-actions.swift scripts/test-item-researcher.swift \
-  scripts/test-project-board.swift
+  scripts/test-project-board.swift scripts/test-workforce.swift
 ```
 
 ### Enabling iCloud sync on a device
@@ -333,6 +397,14 @@ The default device build installs with **local storage**. To turn on iCloud sync
 The app requests **Microphone** and **Speech Recognition** access only when you first use voice
 capture (transcription prefers Apple's on-device engine), **Notifications** for the reminders
 and today's-appointment alerts, and **Calendar** access only if you turn on calendar mirroring.
+
+## Privacy
+
+Planner data stays on your device and in your private iCloud. Planner intelligence runs on
+device. AI agents are different: when you give an agent work, the task and what it needs are sent
+from your device to the AI provider you chose, with your own API key, after you agree. Nothing
+passes through a LahLah server. [Privacy Policy](https://www.tertiaryinfotech.com/privacy) ·
+[Terms of Use](https://www.tertiaryinfotech.com/terms) (both linked from the About page).
 
 ## Acknowledgements
 

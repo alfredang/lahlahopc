@@ -79,7 +79,7 @@ struct FollowUpDigestTests {
         let many = FollowUpDigest.open(in: try context.fetch(FetchDescriptor<PlannerItem>()), now: now)
         let long = FollowUpDigest.message(many, now: now)
         check(long.split(separator: "\n").filter { $0.hasPrefix("• ") }.count == 20, "at most 20 lines")
-        check(long.contains("…and 12 more in LahLah Plan."), "the rest are counted")
+        check(long.contains("…and 12 more in LahLah OPC."), "the rest are counted")
 
         print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)

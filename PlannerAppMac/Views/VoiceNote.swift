@@ -68,7 +68,7 @@ final class VoiceNote: ObservableObject {
 
     /// Words Whisper should spell right: list names first (clients, staff, agents), then agent names.
     private static func vocabulary() -> [String] {
-        var words = ["LahLah Plan", "LahLah", "Claude", "Codex", "Hermes", "OpenClaw", "Atlas", "Oracle", "Nova", "Helm", "Vesta",
+        var words = ["LahLah OPC", "LahLah", "OPC", "Claude", "Codex", "Hermes", "OpenClaw", "Atlas", "Oracle", "Nova", "Helm", "Vesta",
                      "Mercury", "Muse", "Sage", "Sentinel", "Forge", "Ledger", "SWDA", "IBF", "WSQ", "TPQA", "ACLP"]
         let state = HermesBridge.workspaceURL.appendingPathComponent("planner-state.json")
         if let data = try? Data(contentsOf: state),
@@ -94,7 +94,7 @@ final class VoiceNote: ObservableObject {
             }
             return
         default:
-            notice("Allow the microphone for LahLah Plan in System Settings › Privacy & Security.")
+            notice("Allow the microphone for LahLah OPC in System Settings › Privacy & Security.")
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
             return
         }

@@ -329,7 +329,7 @@ final class WhatsAppReminders: ObservableObject {
                 lines.append(line)
             }
         }
-        lines += ["", "— LahLah Plan"]
+        lines += ["", "— LahLah OPC"]
         return lines.joined(separator: "\n")
     }
 

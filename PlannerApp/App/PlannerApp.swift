@@ -63,6 +63,10 @@ struct PlannerApp: App {
                     #endif
                 }
                 .task {
+                    // The team of people and AI agents (demo runs keep it in memory).
+                    Workforce.shared.attach(container: container)
+                }
+                .task {
                     // One-time repair for items captured inside someone's list before the
                     // capture bar filled in "Assign to" (see AssigneeBackfill).
                     AssigneeBackfill.runOnce(context: container.mainContext)

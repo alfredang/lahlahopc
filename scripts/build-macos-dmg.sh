@@ -1,13 +1,13 @@
 #!/bin/bash
-# Build the macOS desktop edition of LahLah Plan and package it as a drag-to-install DMG.
+# Build the macOS desktop edition of LahLah OPC and package it as a drag-to-install DMG.
 #
 #   ./scripts/build-macos-dmg.sh
 #
-# Output: dist/LahLah Plan-<version>.dmg  (volume contains LahLah Plan.app + an /Applications alias)
+# Output: dist/LahLah OPC-<version>.dmg  (volume contains LahLah OPC.app + an /Applications alias)
 #
 # Signing & notarization:
 #   * With a "Developer ID Application" identity in the keychain, the app is manually signed
-#     with it (profile "PlannerAppMac Developer ID", entitlements PlannerAppMacDevID
+#     with it (profile "LahLah OPC Developer ID", entitlements PlannerAppMacDevID
 #     .entitlements — iCloud Production, no push), the DMG is notarized via `notarytool`
 #     using the org ASC API key, and the ticket is stapled. Result: installs cleanly on any
 #     Mac, no Gatekeeper warning. Notarization is an automated scan — no App Store review.
@@ -17,10 +17,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SCHEME="PlannerAppMac"
-APP_NAME="LahLah Plan"
+APP_NAME="LahLah OPC"
 BUILD_DIR="build/mac-dmg"
 DIST_DIR="dist"
-DEVID_PROFILE="PlannerAppMac Developer ID"
+DEVID_PROFILE="LahLah OPC Developer ID"
+# Two certificates share the name "Developer ID Application: …", so sign by SHA-1. The key lives
+# in its own keychain on the build Mac; override both for another machine.
+DEVID_SHA1="${DEVID_SHA1:-556D9C3C4A651A3F8A19EB6700D6957A2A040AB2}"
+SIGNING_KEYCHAIN="${SIGNING_KEYCHAIN:-${HOME}/Library/Keychains/tia-signing.keychain-db}"
+KEYCHAIN_PASS_FILE="${HOME}/.config/tertiary/ios-signing/keychain.pass"
 
 ASC_KEY="${HOME}/.appstoreconnect/private_keys/AuthKey_YQHNLVGDWK.p8"
 ASC_KEY_ID="YQHNLVGDWK"
@@ -34,16 +39,18 @@ DMG="${DIST_DIR}/${APP_NAME}-${VERSION}.dmg"
 # Prefer Developer ID signing for distribution when the identity exists.
 NOTARIZE=0
 SIGN_ARGS=()
-if security find-identity -v -p codesigning 2>/dev/null | grep -q "Developer ID Application"; then
-  IDENTITY=$(security find-identity -v -p codesigning | grep "Developer ID Application" \
-             | head -1 | sed 's/.*"\(.*\)"/\1/')
+if [ -f "${SIGNING_KEYCHAIN}" ] && [ -f "${KEYCHAIN_PASS_FILE}" ]; then
+  security unlock-keychain -p "$(cat "${KEYCHAIN_PASS_FILE}")" "${SIGNING_KEYCHAIN}"
+fi
+if security find-identity -v -p codesigning "${SIGNING_KEYCHAIN}" 2>/dev/null | grep -q "${DEVID_SHA1}"; then
+  IDENTITY="${DEVID_SHA1}"
   echo "==> Signing with: ${IDENTITY}"
   SIGN_ARGS=(CODE_SIGN_STYLE=Manual
              "CODE_SIGN_IDENTITY=${IDENTITY}"
              "PROVISIONING_PROFILE_SPECIFIER=${DEVID_PROFILE}"
              CODE_SIGN_ENTITLEMENTS=PlannerAppMac/PlannerAppMacDevID.entitlements
              CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO   # no get-task-allow (notarization rejects it)
-             "OTHER_CODE_SIGN_FLAGS=--timestamp")
+             "OTHER_CODE_SIGN_FLAGS=--timestamp --keychain ${SIGNING_KEYCHAIN}")
   NOTARIZE=1
 else
   echo "==> No Developer ID Application identity found — using automatic development signing."
@@ -97,7 +104,7 @@ hdiutil create -volname "${APP_NAME}" \
 if [ "${NOTARIZE}" = "1" ]; then
   [ -f "${ASC_KEY}" ] || { echo "ERROR: ASC API key missing — cannot notarize."; exit 1; }
   echo "==> Signing ${DMG}…"
-  codesign --force --sign "${IDENTITY}" --timestamp "${DMG}"
+  codesign --force --sign "${IDENTITY}" --keychain "${SIGNING_KEYCHAIN}" --timestamp "${DMG}"
   echo "==> Notarizing ${DMG} (this usually takes a few minutes)…"
   xcrun notarytool submit "${DMG}" \
         --key "${ASC_KEY}" --key-id "${ASC_KEY_ID}" --issuer "${ASC_ISSUER_ID}" \

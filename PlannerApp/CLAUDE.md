@@ -1,8 +1,11 @@
-# Tertiary Planner for iPhone/iPad (PlannerApp target)
+# LahLah OPC for iPhone/iPad (PlannerApp target)
+
+LahLah OPC (One Person Company; before that LahLah Plan and Tertiary Planner) is a planner plus an
+AI workforce: a team of agents and people, an org chart, and three ways to give work.
 
 Product purpose (goals and strategy for revenue and ROI, in-house and client projects, clients; visuals and HTML content): see "What this app is for" in `../PlannerAppMac/CLAUDE.md`.
 
-AI to-do and appointment planner on the App Store (app id **6785397240**, bundle id
+On the App Store (app id **6785397240**, bundle id
 `com.tertiaryinfotech.plannerapp`, team `GU9WTSTX9M`, iOS 17+, iPhone + iPad). SwiftData +
 CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md`.
 
@@ -11,14 +14,14 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
 - XcodeGen: `project.yml` is the source of truth; `PlannerApp.xcodeproj/` is generated and
   gitignored. Run `xcodegen generate` after adding/removing files or changing settings.
 - Everything under `PlannerApp/` builds into the iOS target. The Mac target **also** compiles
-  all of `Models/`, `Services/`, `Theme/`, `Assets.xcassets` and these views: `ItemRow`,
+  all of `Models/`, `Services/`, `Theme/`, `Workforce/`, `Assets.xcassets` and these views: `ItemRow`,
   `FollowUpActionsView`, `AddItemView`, `ListsManagerView`, `ArchiveView`, `FeedbackView`,
   `AboutView`, `RemindersSettingsView`. Changes there must still build for macOS: keep
   UIKit-only code behind `#if os(iOS)` and check the Mac build too.
 - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` live in `project.yml` `settings.base`
-  (currently 3.2 / 50). The Mac target overrides its own build number. iOS 3.0 actually shipped
+  (currently 4.0 / 51). The Mac target overrides its own build number. iOS 3.0 actually shipped
   as build **2611121139** (the upload script's old timestamp default), so any further 3.0 upload
-  needs a higher number; later versions went back to small numbers (3.1 = 49, 3.2 = 50). The project's `upload_binary.sh` now defaults to
+  needs a higher number; later versions went back to small numbers (3.1 = 49, 3.2 = 50, 4.0 = 51). The project's `upload_binary.sh` now defaults to
   the `project.yml` number.
 
 ## Architecture
@@ -47,8 +50,8 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   `SmartParser` (deterministic dates), `ReminderScheduler` + `TodayAlerts` (local
   notifications), `CalendarSync` (two-way EventKit sync with every ticked calendar, e.g. Google angchewhoe@ + angch@: each appointment is copied to all of them, events from any come into Planner; `CalendarAutoSync` runs it at launch, on `EKEventStoreChanged` and every 2 min; links by `calendarItemExternalIdentifier` in `calendarEventID` + a `Planner id:` line in each copy's notes + per-device `calendar.links`; per-device agreed-state in UserDefaults decides push vs pull; same-marker duplicate copies are removed; **classes are read-only**: `ClassEvent.isClass` (Models/ClassEvent.swift — mode tag, `WSQ - `, TGS code, Course Run ID, `Class:` line, TMS organiser) makes `write` refuse them, since classes, their events and Meets come only from AI-LMS-TMS / AI-MMS / Apps Script; keep it in step with `is_class` in Hermes `calendar-sync/dual_sync.py`), `CloudSyncStatus` (`syncNow`, last sync),
   `DuplicateAudit`, `ModelUndoSupport`, `SpeechRecognizer`, `WeekStart`.
-- UI (`Views/MainTabView.swift`): bottom tabs Planner, Calendar, Archive, Settings, Feedback,
-  About. `TodoListView` (Planner) has top tabs **Updates | Tasks | Appointments**, opens on
+- UI (`Views/MainTabView.swift`): bottom tabs Planner, Workforce, Calendar, Archive, Settings,
+  Feedback, About (iPhone shows four and More). `TodoListView` (Planner) has top tabs **Updates | Tasks | Appointments**, opens on
   Updates (`UpdatesView`), and shows the chatbot capture bar (type or dictate) on Tasks and
   Appointments. `CalendarView` is month grid + list with a refresh button and pull-to-refresh
   (`CloudSyncStatus.syncNow`); both modes are a `List`, so an appointment row swipes left to
@@ -62,6 +65,28 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
 - AppStorage keys worth knowing: `ownerName` (who "me" is for smart views), `iosAppearance`,
   `accentTheme` (changing it rebuilds tabs via `.id`), `calendar.weekStart`, `calendar.mode`,
   `calendar.syncEnabled`, `calendar.syncCalendarIDs` (legacy `calendar.targetCalendarID`), `calendar.importEvents`, `collapsedLists` (device-local).
+
+## Workforce (`Workforce/`, shared with the Mac)
+
+- One team file, `workforce.json` (schema `lahlah.workforce/1`, spec in `../docs/WORKFORCE-SPEC.md`;
+  the Windows and Android apps implement the same spec). Not SwiftData: `WorkforceStore` keeps it
+  in Application Support and syncs it through the iCloud key-value store (key `workforce.v1`, zlib,
+  per-record merge by `updatedAt` with tombstones), so it needs no CloudKit schema change.
+- `WorkforceEngine` runs agents against the chosen provider (`WorkforceProviders`: anthropic,
+  openai, deepseek, glm, kimi, openrouter) with the user's own API key from the Keychain. Modes:
+  Hub and Spoke, Kanban (dispatcher every 15 s), A2A. Tools: planner, board, delegation, MCP
+  connectors (`WorkforceMCP`, streamable HTTP).
+- Coordinator rule (same in every app): `coordinatorId` if that member is an enabled agent; else
+  the first enabled agent with no manager; else the first enabled agent whose manager is not an
+  agent; else the first enabled agent.
+- Schedules and the Kanban dispatcher only run while the app is open on a device with "Run agents
+  on this device" on (off by default on phones and tablets). Two such devices can both pick up
+  the same card or schedule.
+- Nothing is sent before the consent sheet is accepted. The settings area is titled "Settings"
+  (enum case `.setup`); error hints say "… in Settings ▸ Model providers".
+- Tests: `scripts/test-workforce.swift` (run line at its top, 148 checks, no simulator) and
+  `PlannerAppUITests/WorkforceTests.swift`.
+- About has the Privacy Policy and Terms of Use links (company pages; never host app-specific ones).
 
 ## Build / run / test
 
@@ -77,7 +102,10 @@ xcodebuild test -project PlannerApp.xcodeproj -scheme PlannerApp \
   binary can reach Apple Intelligence).
 - DEBUG launch args: `-seedSampleData` (in-memory store, demo data, no permission prompts —
   used by UI tests/screenshots), `-openPlanner`, `-openCalendar`, `-openSettings`,
-  `-openUpcoming`, `-openAppointments`, `-openTasks`, `-dumpReminders`, `-dumpTodayAlerts`.
+  `-openUpcoming`, `-openAppointments`, `-openTasks`, `-openWorkforce`, `-openAbout`,
+  `-dumpReminders`, `-dumpTodayAlerts`. With `-seedSampleData`: `-workforceDemo` seeds a demo team
+  (company, board cards, one finished run) and `-workforceWork|Team|Chart|Runs|Setup` opens that
+  Workforce area (store screenshots use these).
 - Device install (phone must be **unlocked**; get the id from `xcrun devicectl list devices`):
   ```bash
   xcodebuild -project PlannerApp.xcodeproj -scheme PlannerApp -configuration Debug \

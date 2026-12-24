@@ -231,7 +231,7 @@ enum ProjectBoardHTML {
         html += "<body><main>"
 
         if let error = input.loaded.error {
-            html += "<div class=\"warn anim\">⚠️ The board file can't be read, so this board shows LahLah Plan items only. \(esc(error))</div>"
+            html += "<div class=\"warn anim\">⚠️ The board file can't be read, so this board shows LahLah OPC items only. \(esc(error))</div>"
         }
 
         // Hero
@@ -504,7 +504,7 @@ enum ProjectBoardHTML {
         for task in input.finished {
             columns["done"]!.insert(KanbanCard(icon: "✓", title: task.title, detail: "",
                                                when: task.completedAt.map { day($0, input.now) } ?? "",
-                                               open: task.id.uuidString, chip: "LahLah Plan", chipClass: "soft"), at: 0)
+                                               open: task.id.uuidString, chip: "LahLah OPC", chipClass: "soft"), at: 0)
         }
         let order = [("next", "Next", "🎯"), ("waiting", "Waiting on others", "⏳"), ("confirm", "To confirm", "❓"), ("done", "Done", "✅")]
         var html = ""

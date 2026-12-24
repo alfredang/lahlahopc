@@ -7,7 +7,7 @@ struct ScheduledJob: Identifiable {
         case workforce = "Digital Workforce"
         case hermes = "Hermes"
         case openclaw = "OpenClaw"
-        case planner = "LahLah Plan"
+        case planner = "LahLah OPC"
 
         var symbol: String {
             switch self {

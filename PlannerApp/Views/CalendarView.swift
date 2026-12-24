@@ -467,7 +467,7 @@ struct CalendarView: View {
         return ScrollViewReader { proxy in
             List {
                 if sortedDays.isEmpty {
-                    Text("No appointments yet. Tap + to add one, or tell the assistant on the LahLah Plan tab.")
+                    Text("No appointments yet. Tap + to add one, or tell the assistant on the Planner tab.")
                         .foregroundStyle(Theme.secondaryText)
                 }
                 ForEach(sortedDays, id: \.self) { day in

@@ -120,7 +120,7 @@ struct RemindersSettingsView: View {
                 Text("Advance Reminders")
             } footer: {
                 if isBlockedBySystem {
-                    Text("Notifications are turned off for LahLah Plan. Enable them in iOS Settings › Notifications › LahLah Plan to get advance alerts.")
+                    Text("Notifications are turned off for LahLah OPC. Enable them in iOS Settings › Notifications › LahLah OPC to get advance alerts.")
                 } else {
                     Text("Get a heads-up before anything with a date is due — appointments and dated to-dos alike.")
                 }

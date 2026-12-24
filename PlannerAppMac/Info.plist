@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>LahLah Plan</string>
+	<string>LahLah OPC</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>LahLah Plan</string>
+	<string>LahLah OPC</string>
 	<key>CFBundlePackageType</key>
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
@@ -40,17 +40,17 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>LahLah Plan syncs your appointments with the calendar you choose: they are added there, and that calendar's events appear in LahLah Plan.</string>
+	<string>LahLah OPC syncs your appointments with the calendar you choose: they are added there, and that calendar's events appear in LahLah OPC.</string>
 	<key>NSCalendarsUsageDescription</key>
-	<string>LahLah Plan adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
+	<string>LahLah OPC adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
 	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
-	<string>LahLah Plan adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
+	<string>LahLah OPC adds your appointments to the calendar you choose, so they appear alongside the rest of your schedule.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Tertiary Infotech Academy Pte Ltd</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>LahLah Plan uses the microphone so you can add tasks and appointments by voice.</string>
+	<string>LahLah OPC uses the microphone so you can add tasks and appointments by voice.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>LahLah Plan uses speech recognition to turn what you say into to-do items and appointments.</string>
+	<string>LahLah OPC uses speech recognition to turn what you say into to-do items and appointments.</string>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
 		<dict>
@@ -59,7 +59,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>LahLah Plan Item</string>
+			<string>LahLah OPC Item</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.tertiaryinfotech.plannerapp.item</string>
 			<key>UTTypeTagSpecification</key>

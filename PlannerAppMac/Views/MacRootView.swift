@@ -10,7 +10,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
     // Smart lists
     case all, today, scheduled, pinned, todos, appointments, pages, goals, ideas
     // Browse
-    case calendar, jobs, updates, logs, archive
+    case calendar, jobs, team, updates, logs, archive
     // Support
     case settings, feedback, about
 
@@ -29,6 +29,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .ideas:        return "Ideas"
         case .calendar:     return "Calendar"
         case .jobs:         return "Agent Jobs"
+        case .team:         return "Team & Agents"
         case .updates:      return "Updates"
         case .logs:         return "Logs"
         case .archive:      return "Archive"
@@ -51,6 +52,7 @@ enum SidebarItem: String, CaseIterable, Identifiable, Hashable {
         case .ideas:        return "lightbulb.fill"
         case .calendar:     return "calendar.badge.clock"
         case .jobs:         return "clock.arrow.circlepath"
+        case .team:         return "person.3.fill"
         case .updates:      return "doc.richtext.fill"
         case .logs:         return "list.bullet.rectangle"
         case .archive:      return "archivebox.fill"
@@ -457,7 +459,7 @@ struct MacRootView: View {
         }
         // Wide max: nested lists indent deeply and long client names otherwise truncate.
         .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 560)
-        .navigationTitle("LahLah Plan")
+        .navigationTitle("LahLah OPC")
         .alert(newListParent == nil ? "New List" : "New Sub-list", isPresented: $showingNewList) {
             TextField("Name", text: $newListName)
             Button("Create") { createList() }
@@ -504,6 +506,9 @@ struct MacRootView: View {
                         .onMove { moveRows(tree, in: allRows, from: $0, to: $1) }
                     }
                 }
+                // The team builder: people and AI agents, org chart, hub / Kanban / A2A work, runs.
+                Label(SidebarItem.team.title, systemImage: SidebarItem.team.symbol)
+                    .tag(SidebarSelection.category(.team))
                 // Scheduled background jobs (agents, cron) — not planner items, so no count.
                 Label(SidebarItem.jobs.title, systemImage: SidebarItem.jobs.symbol)
                     .tag(SidebarSelection.category(.jobs))
@@ -631,7 +636,7 @@ struct MacRootView: View {
                 .foregroundStyle(Theme.faintText)
                 .lineLimit(1)
                 .fixedSize()
-                .help("LahLah Plan version (build)")
+                .help("LahLah OPC version (build)")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -947,6 +952,8 @@ struct MacRootView: View {
             MacCalendarPane()
         case .category(.jobs):
             MacSchedulePane()
+        case .category(.team):
+            WorkforceHomeView()
         case .category(.updates):
             MacUpdatesPane(feed: .updates)
         case .category(.logs):

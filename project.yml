@@ -20,8 +20,8 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "3.2"
-    CURRENT_PROJECT_VERSION: "50"
+    MARKETING_VERSION: "4.0"
+    CURRENT_PROJECT_VERSION: "51"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: GU9WTSTX9M
     CODE_SIGN_STYLE: Automatic
@@ -73,6 +73,7 @@ targets:
       - path: PlannerApp/Models
       - path: PlannerApp/Services
       - path: PlannerApp/Theme
+      - path: PlannerApp/Workforce
       - path: PlannerApp/Assets.xcassets
       - path: PlannerApp/Views/ItemRow.swift
       - path: PlannerApp/Views/FollowUpActionsView.swift
@@ -89,9 +90,9 @@ targets:
         product: WhisperKit
     settings:
       base:
-        PRODUCT_NAME: LahLah Plan
+        PRODUCT_NAME: LahLah OPC
         PRODUCT_MODULE_NAME: Planner
-        CURRENT_PROJECT_VERSION: "71"
+        CURRENT_PROJECT_VERSION: "72"
         PRODUCT_BUNDLE_IDENTIFIER: com.tertiaryinfotech.plannerapp
         INFOPLIST_FILE: PlannerAppMac/Info.plist
         CODE_SIGN_ENTITLEMENTS: PlannerAppMac/PlannerAppMac.entitlements

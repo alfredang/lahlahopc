@@ -108,7 +108,7 @@ struct AddItemView: View {
                     Section {
                         EmptyView()
                     } footer: {
-                        Text("Say what the idea is. LahLah Plan on your Mac researches it and adds a page with recommendations, caveats and how to implement it.")
+                        Text("Say what the idea is. LahLah OPC on your Mac researches it and adds a page with recommendations, caveats and how to implement it.")
                     }
                 } else if kind == .goal {
                     // A goal's date is a target ("by 2027") — a day, no time.
@@ -119,7 +119,7 @@ struct AddItemView: View {
                                 .datePickerStyle(.compact)
                         }
                     } footer: {
-                        Text("Goals show under Goals only — not in To-Do, Upcoming or reminders. LahLah Plan on your Mac researches each one into a page with competitor analysis, a strategy plan and steps to implement. Mark one achieved when it's done; it stays on the list.")
+                        Text("Goals show under Goals only — not in To-Do, Upcoming or reminders. LahLah OPC on your Mac researches each one into a page with competitor analysis, a strategy plan and steps to implement. Mark one achieved when it's done; it stays on the list.")
                     }
                 } else {
                     Section {
