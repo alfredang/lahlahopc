@@ -68,8 +68,10 @@ final class HomeNavigationTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Tasks"].waitForExistence(timeout: 5))
         XCTAssertTrue(text(app, containing: "All Tasks").exists)
         XCTAssertTrue(text(app, containing: "Submit tender proposal").exists)
+        shoot("tasks")
         tab(app, "Schedule").tap()
         XCTAssertTrue(app.navigationBars["Schedule"].waitForExistence(timeout: 5))
+        shoot("schedule")
         tab(app, "Projects").tap()
         XCTAssertTrue(app.navigationBars["Projects"].waitForExistence(timeout: 5))
     }
@@ -102,8 +104,11 @@ final class HomeNavigationTests: XCTestCase {
         XCTAssertTrue(role.waitForExistence(timeout: 5))
         XCTAssertEqual(role.value as? String, "Chief of Staff")
         XCTAssertTrue(text(app, containing: "Owns the schedule and the morning brief.").exists)
-        XCTAssertTrue(text(app, containing: "Keep the owner's week clear.").waitForExistence(timeout: 5), "the agent file's instructions")
         shoot("agent-config-top")
+        // The iPad shows the page as a shorter sheet, so the instructions start below the fold.
+        let instructions = text(app, containing: "Keep the owner's week clear.")
+        scroll(app, until: instructions)
+        XCTAssertTrue(instructions.waitForExistence(timeout: 5), "the agent file's instructions")
         let runsOn = text(app, containing: "runs on Claude Code on the Mac")
         scroll(app, until: runsOn)
         XCTAssertTrue(runsOn.exists, "where the agent runs")

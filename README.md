@@ -26,7 +26,7 @@ Formerly LahLah OPC and Tertiary Planner. Your tasks, appointments and lists are
 
 | Platform | Get it | Source |
 |---|---|---|
-| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) (version 4.0; 4.2 is not on the App Store yet) | this repo (`PlannerApp/`) |
+| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) (version 4.0; 4.2 is in App Review since 27 Dec 2026) | this repo (`PlannerApp/`) |
 | Mac | [LahLah-OPC.dmg](https://github.com/alfredang/lahlahopc/releases/latest/download/LahLah-OPC.dmg): open it and drag the app onto **Applications** (signed and notarized, no App Store needed) | this repo (`PlannerAppMac/`) |
 | Windows | [LahLah-OPC-Setup.exe](https://github.com/alfredang/lahlahopc_windows/releases/latest/download/LahLah-OPC-Setup.exe) (unsigned: Windows SmartScreen asks you to confirm) | [lahlahopc_windows](https://github.com/alfredang/lahlahopc_windows) |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.tertiaryplannerapp) | [lahlahopc_android](https://github.com/alfredang/lahlahopc_android) |
