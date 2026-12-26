@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.2] — 2026-12-27
+
+- Set up your AI models in one minute: Workforce ▸ Settings has a new **AI models** section (Team & Agents ▸ Settings on Mac) with Claude, OpenAI and DeepSeek first. Each shows whether a key is saved, with **Enter key** or **Replace key**, **Remove key**, **Test key** and a **Get a key** link that opens the provider's key page in your browser
+- GLM, Kimi and OpenRouter are under **More providers** and work as before
+- **Default model for new agents**: choose a provider and a model once. A blank new agent, an agent from a template, a starter team and the sample company then start on it. The choice is kept on each device, not in the team file
+- **Use this model for all AI agents**: after you confirm, every AI agent moves to the default model and its effort goes back to the model's default. People are not changed
+- API keys stay in the device's Keychain, as before
+- When a key is missing or refused, the message now points to **Settings ▸ AI models**
+- Mac: the AI assistant at the side collapses to a narrow rail at the window's edge instead of disappearing; click the rail, or press ⌥⌘T, to open it again. It remembers whether it was open
+- Mac: an empty chat opens with "What should the team work on?" and one-tap prompts in three groups: Run the company, Manage the team and Plan my day
+- Mac: the agent panel at the side offers Claude Code and Codex only. Hermes and OpenClaw are no longer in its switch; a panel that was last on one of them opens on Claude Code. Their scheduled jobs still show in Schedule, and nothing stored is removed
+
 ## [4.1] — 2026-12-26
 
 - Tell your agents about the business: a new **About the business** field in Workforce ▸ Settings, beside the company name and mission. Every agent reads it before it works

@@ -159,6 +159,12 @@ struct WFDeviceSettings: Equatable {
     /// Mac only: keep the team in step with this Mac's Claude Code agents and HR roster.
     var mirrorsRoster = true
     var firstSeen: [String: Date] = [:]
+    /// The provider and model new agents start on, chosen in Settings ▸ AI models. Empty until chosen.
+    var defaultProvider = ""
+    var defaultModel = ""
+
+    /// What a new agent starts on: the choice above when it is usable, else the app's default.
+    var newAgentModel: WFModelRef { .newAgent(provider: defaultProvider, model: defaultModel) }
 
     static var defaultRunsHere: Bool {
         #if os(macOS)
@@ -250,6 +256,8 @@ final class WorkforceStore {
         loaded.claudeCodeFullAccess = stored["claudeCodeFullAccess"] as? Bool ?? false
         loaded.mirrorsRoster = stored["mirrorsRoster"] as? Bool ?? true
         loaded.firstSeen = (stored["firstSeen"] as? [String: Date]) ?? [:]
+        loaded.defaultProvider = stored["defaultProvider"] as? String ?? ""
+        loaded.defaultModel = stored["defaultModel"] as? String ?? ""
         settings = loaded
     }
 
@@ -263,6 +271,8 @@ final class WorkforceStore {
             "claudeCodeFullAccess": settings.claudeCodeFullAccess,
             "mirrorsRoster": settings.mirrorsRoster,
             "firstSeen": settings.firstSeen,
+            "defaultProvider": settings.defaultProvider,
+            "defaultModel": settings.defaultModel,
         ] as [String: Any], forKey: WorkforceStore.settingsKey)
     }
 
@@ -360,6 +370,15 @@ final class WorkforceStore {
         }
     }
 
+    /// "Use this model for all AI agents": puts every AI agent on one provider and model, effort
+    /// back at the default, each through `save`. People are not touched. Returns how many changed.
+    @discardableResult
+    func useModelForAllAgents(_ ref: WFModelRef) -> Int {
+        let changing = doc.agents(notOn: ref)
+        for member in changing { try? save(member.switched(to: ref)) }
+        return changing.count
+    }
+
     func deleteMember(_ id: String) {
         deleted[id] = Date()
         for item in doc.member(id).map({ $0.schedules.map(\.id) + $0.webhooks.map(\.id) }) ?? [] {
@@ -437,7 +456,7 @@ final class WorkforceStore {
     @discardableResult
     func loadSampleCompany(now: Date = Date()) -> Bool {
         guard doc.members.isEmpty else { return false }
-        let sample = WorkforceDoc.sampleCompany(now: now)
+        let sample = WorkforceDoc.sampleCompany(model: settings.newAgentModel, now: now)
         update(meta: true) { doc in
             doc.companyName = sample.companyName
             doc.mission = sample.mission
@@ -451,11 +470,13 @@ final class WorkforceStore {
         return true
     }
 
-    /// Adds one agent from a role template and returns it. Its name, soul and instructions are filled in.
+    /// Adds one agent from a role template and returns it. Its name, soul and instructions are
+    /// filled in, and it starts on this device's default model.
     @discardableResult
     func add(_ template: WFRoleTemplate) -> WFMember {
         var added = WFMember()
-        update { added = $0.add(template) }
+        let model = settings.newAgentModel
+        update { added = $0.add(template, model: model) }
         return added
     }
 
@@ -503,11 +524,11 @@ final class WorkforceStore {
         update(meta: true) { $0 = stamped }
     }
 
-    /// The company team of spec section 11, with a person at the top or agents only. Does nothing
-    /// when the team already has members.
+    /// The company team of spec section 11, with a person at the top or agents only, its agents on
+    /// this device's default model. Does nothing when the team already has members.
     func createStarterTeam(withOwner: Bool = true) {
         guard doc.members.isEmpty else { return }
-        let starter = WorkforceDoc.companyTeam(withOwner: withOwner)
+        let starter = WorkforceDoc.companyTeam(withOwner: withOwner, model: settings.newAgentModel)
         update(meta: true) { doc in
             doc.members = starter.members
             doc.coordinatorId = starter.coordinatorId

@@ -5,36 +5,28 @@ import SwiftTerm
 /// The agents the panel runs, one tab each. Which one is in front at launch is set in
 /// Settings (⌘,); persisted via AppStorage.
 enum TerminalAgent: String, CaseIterable, Identifiable {
-    case claude, codex, hermes, openclaw
+    case claude, codex
 
     var id: String { rawValue }
+
+    /// The agent a saved choice names. A choice saved by an older version ("hermes",
+    /// "openclaw": the panel offered them until 4.2) or anything else unknown is Claude Code.
+    static func saved(_ raw: String?) -> TerminalAgent { raw.flatMap(TerminalAgent.init(rawValue:)) ?? .claude }
 
     /// Session models for the panel (user's choice, 8 Dec 2026): the latest Sonnet for Claude
     /// Code (alias, so it tracks new Sonnet releases) and the latest Terra for Codex.
     static let claudeModel = "sonnet"
     static let codexModel = "gpt-6.1-terra"
 
-    /// OpenClaw session for this run of Planner (e.g. "planner-20261208-0941").
-    static let openclawSession: String = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyyMMdd-HHmmss"
-        return "planner-" + f.string(from: Date())
-    }()
-
-    /// For the panel's segmented switch.
-    var shortTitle: String { self == .hermes ? "Hermes" : title }
-
     var title: String {
         switch self {
         case .claude:   return "Claude Code"
         case .codex:    return "Codex"
-        case .hermes:   return "Hermes Agent"
-        case .openclaw: return "OpenClaw"
         }
     }
 
-    /// The environment an agent runs in.
+    /// The environment an agent runs in. Also used for the chats and the Workforce's Claude Code
+    /// runner, whose agents may call other CLIs, so the PATH keeps every agent CLI home.
     static func environment() -> [String: String] {
         // Inherit the user's environment; make sure the usual agent CLI homes are on PATH —
         // ~/.local/bin (claude, codex, hermes), ~/.openclaw/bin (the OpenClaw installer's
@@ -64,13 +56,10 @@ enum TerminalAgent: String, CaseIterable, Identifiable {
         switch self {
         case .claude:   return "claude"
         case .codex:    return "codex"
-        case .hermes:   return "hermes"
-        case .openclaw: return "openclaw"
         }
     }
 
-    /// Arguments after the executable (e.g. `hermes chat`). Hermes preloads the Planner
-    /// bridge skill, so it knows the planner:// commands whatever its working directory.
+    /// Arguments after the executable.
     var arguments: String {
         switch self {
         // The user's choice (matches their shell alias): no per-command permission prompts.
@@ -78,19 +67,12 @@ enum TerminalAgent: String, CaseIterable, Identifiable {
         // Sonnet; Codex runs the latest Terra (GPT-6.1 Terra).
         case .claude:   return " --dangerously-skip-permissions --model \(TerminalAgent.claudeModel)"
         case .codex:    return " -m \(TerminalAgent.codexModel)"
-        case .hermes:
-            let skillInstalled = FileManager.default.fileExists(atPath: HermesBridge.hermesSkillURL.path)
-            return skillInstalled ? " chat -s \(HermesBridge.hermesSkillName)" : " chat"
-        // Bare `openclaw` only prints its help. Its TUI rejoins the session it's given, so each
-        // Planner launch gets its own key: a fresh conversation, kept for the rest of the run.
-        case .openclaw: return " tui --session \(TerminalAgent.openclawSession)"
         }
     }
 
     /// How a relaunch picks the workspace's last conversation back up: a shell test that's
     /// true when there is one (run in the workspace), and the full arguments that resume it.
-    /// OpenClaw needs none — its TUI reconnects to this run's session key.
-    var resume: (test: String, arguments: String)? {
+    var resume: (test: String, arguments: String) {
         switch self {
         case .claude:
             return (#"ls "$HOME/.claude/projects/$(printf %s "$PWD" | sed 's/[^A-Za-z0-9]/-/g')" 2>/dev/null | grep -q '\.jsonl$'"#,
@@ -99,19 +81,8 @@ enum TerminalAgent: String, CaseIterable, Identifiable {
             // `resume --last` is limited to this directory; check a session started here exists.
             return (#"find "$HOME/.codex/sessions" -name 'rollout-*.jsonl' 2>/dev/null | sort -r | head -200 | while read -r f; do head -n1 "$f" | grep -qF "\"cwd\":\"$PWD\"" && echo found && break; done | grep -q found"#,
                     " resume --last -m \(TerminalAgent.codexModel)")
-        case .hermes:
-            // Hermes refuses `-s` on resume ("creation overrides are unsupported"), and a bare
-            // `--continue` picks the newest session anywhere (e.g. the WhatsApp gateway's), so
-            // resume the newest one in this workspace without it — the session keeps its skill.
-            return ("true", #" chat --continue --in "$PWD""#)
-        case .openclaw:
-            return nil
         }
     }
-
-    /// Whether a failed resume should fall through to a fresh session instead of ending the
-    /// tab. Hermes has no cheap "is there a session here?" test, so it just tries.
-    var resumeFallsBack: Bool { self == .hermes }
 
     /// Typed into the running agent to start a fresh conversation.
     var newSessionCommand: String {
@@ -119,12 +90,7 @@ enum TerminalAgent: String, CaseIterable, Identifiable {
     }
 
     /// Typed into the running agent to browse and reopen earlier conversations.
-    var historyCommand: String {
-        switch self {
-        case .claude, .codex:     return "/resume"
-        case .hermes, .openclaw:  return "/sessions"
-        }
-    }
+    var historyCommand: String { "/resume" }
 }
 
 /// The agent panel's tabs: one per agent. Only the agent in front runs: selecting another tab
@@ -148,9 +114,10 @@ final class AgentPanelTabs: ObservableObject {
         var exited = false
     }
 
-    @Published private(set) var terminals: [TerminalTab] = TerminalAgent.allCases.map { TerminalTab(agent: $0) }
+    /// In the order of the header's switch: Codex, then Claude Code.
+    @Published private(set) var terminals: [TerminalTab] = [TerminalAgent.codex, .claude].map { TerminalTab(agent: $0) }
     @Published private(set) var selectedTerminal: TerminalAgent =
-        TerminalAgent(rawValue: UserDefaults.standard.string(forKey: "terminalAgent") ?? "") ?? .claude
+        TerminalAgent.saved(UserDefaults.standard.string(forKey: "terminalAgent"))
 
     /// The running terminal (at most one: the selected agent's).
     private var sessions: [TerminalAgent: TerminalSession] = [:]
@@ -158,12 +125,11 @@ final class AgentPanelTabs: ObservableObject {
     /// Agents started at least once since Planner launched: only these resume.
     private var startedThisRun: Set<TerminalAgent> = []
 
-    /// Claude Code and Codex are chats (`PanelChat`) unless the terminal view is chosen;
-    /// Hermes and OpenClaw are always terminals.
+    /// Claude Code and Codex are chats (`PanelChat`) unless the terminal view is chosen.
     static let terminalViewKey = "panelChatTerminalView"
 
     static func isChat(_ agent: TerminalAgent) -> Bool {
-        (agent == .claude || agent == .codex) && !UserDefaults.standard.bool(forKey: terminalViewKey)
+        !UserDefaults.standard.bool(forKey: terminalViewKey)
     }
 
     var currentTerminal: TerminalTab? { terminals.first { $0.agent == selectedTerminal } }
@@ -265,7 +231,7 @@ final class AgentPanelTabs: ObservableObject {
 }
 
 /// The collapsible right-hand agent panel: a tab per agent — real pty-backed terminals
-/// (SwiftTerm) running Claude Code, Codex, Hermes and OpenClaw (see `TerminalAgent`) in the
+/// (SwiftTerm) running Claude Code and Codex (see `TerminalAgent`) in the
 /// app's Hermes workspace. Only the agent in front runs; the others are stopped until selected.
 /// Agents read `planner-state.json` and edit the todo list through the `planner://` command
 /// scheme (see `HermesBridge`). Falls back to a plain zsh if an agent's CLI isn't installed.
@@ -275,7 +241,7 @@ struct MacTerminalPanel: View {
     /// The agent in front at launch. Shared with the Settings pane via UserDefaults.
     @AppStorage("terminalAgent") private var terminalAgentRaw = TerminalAgent.claude.rawValue
 
-    private var agent: TerminalAgent { TerminalAgent(rawValue: terminalAgentRaw) ?? .claude }
+    private var agent: TerminalAgent { .saved(terminalAgentRaw) }
 
     @ObservedObject private var tabs = AgentPanelTabs.shared
     @ObservedObject private var claudeChat = PanelChat.claude
@@ -306,11 +272,11 @@ struct MacTerminalPanel: View {
         .background(LL.sand)
         // Settings changed the agent in front: show its tab.
         .onChange(of: terminalAgentRaw) { tabs.selectTerminal(agent) }
+        // A choice saved when the panel also offered Hermes and OpenClaw becomes Claude Code.
+        .onAppear { if terminalAgentRaw != agent.rawValue { terminalAgentRaw = agent.rawValue } }
     }
 
-    private var chatShown: Bool {
-        !terminalView && (tabs.selectedTerminal == .claude || tabs.selectedTerminal == .codex)
-    }
+    private var chatShown: Bool { !terminalView }
 
     @ViewBuilder private var terminalBody: some View {
         ZStack {
@@ -358,11 +324,9 @@ struct MacTerminalPanel: View {
                 headerButton("doc.badge.plus", "New session") { tabs.newSession(tabs.selectedTerminal) }
                 headerButton("clock.arrow.circlepath", "Earlier sessions") { tabs.showHistory(tabs.selectedTerminal) }
             }
-            if tabs.selectedTerminal == .claude || tabs.selectedTerminal == .codex {
-                headerButton("terminal", terminalView ? "Back to the chat view" : "Use the terminal view (slash commands, sign-in)",
-                             on: terminalView) { tabs.setTerminalView(!terminalView) }
-            }
-            headerButton("arrow.right.to.line", "Hide the agent panel (⌥⌘T)") {
+            headerButton("terminal", terminalView ? "Back to the chat view" : "Use the terminal view (slash commands, sign-in)",
+                         on: terminalView) { tabs.setTerminalView(!terminalView) }
+            headerButton("arrow.right.to.line", "Collapse the AI assistant (⌥⌘T)") {
                 withAnimation { isVisible = false }
             }
         }
@@ -379,7 +343,7 @@ struct MacTerminalPanel: View {
             ForEach(tabs.terminals) { terminal in
                 let on = terminal.agent == tabs.selectedTerminal
                 Button { tabs.selectTerminal(terminal.agent) } label: {
-                    Text(compact && terminal.agent == .claude ? "Claude" : terminal.agent.shortTitle)
+                    Text(compact && terminal.agent == .claude ? "Claude" : terminal.agent.title)
                         .font(.ll(size: compact ? 12 : 12.5, weight: .medium))
                         .foregroundStyle(on ? LL.ink : LL.muted)
                         .fixedSize()
@@ -423,6 +387,42 @@ struct MacTerminalPanel: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.regularMaterial)
+    }
+}
+
+/// The collapsed panel: a narrow rail at the window's edge with the sparkle and "AI assistant".
+/// A click opens the panel again. Open or collapsed is kept in `hermesPanelVisible` (UserDefaults).
+struct AgentPanelRail: View {
+    @Binding var isVisible: Bool
+
+    static let width: CGFloat = 36
+
+    var body: some View {
+        Button { withAnimation { isVisible = true } } label: {
+            VStack(spacing: 12) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(LL.emberInk)
+                Text("AI assistant")
+                    .font(.ll(size: 12, weight: .semibold))
+                    .foregroundStyle(LL.muted)
+                    .fixedSize()
+                    .rotationEffect(.degrees(90))
+                    .frame(width: 18, height: 84)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 12)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(LL.panel, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(LL.hairline))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding([.vertical, .trailing], 6)
+        .frame(width: Self.width)
+        .background(LL.sand)
+        .help("Open the AI assistant (⌥⌘T)")
+        .accessibilityLabel("Open the AI assistant")
     }
 }
 
@@ -528,11 +528,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         // when present (picking its last conversation back up when asked to and there is
         // one), else drop to a plain shell.
         let cli = agent.executable
-        let resumeLine = resume ? agent.resume.map { r in
-            agent.resumeFallsBack
-                ? "  if \(r.test); then \(cli)\(r.arguments) && exit 0; fi\n"
-                : "  if \(r.test); then exec \(cli)\(r.arguments); fi\n"
-        } ?? "" : ""
+        let resumeLine = resume ? "  if \(agent.resume.test); then exec \(cli)\(agent.resume.arguments); fi\n" : ""
         let bootstrap = """
         cd '\(workspace)' 2>/dev/null || cd ~
         if command -v \(cli) >/dev/null 2>&1; then
@@ -593,7 +589,7 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         let pid = view.process.shellPid
         view.terminate()
         view.removeFromSuperview()
-        // terminate() only sends SIGTERM, which an interactive zsh and some TUIs (OpenClaw)
+        // terminate() only sends SIGTERM, which an interactive zsh and some TUIs
         // ignore. Hang up the whole pty session like closing a terminal window does, and
         // force it if it's still there shortly after.
         guard pid > 0 else { return }
@@ -640,8 +636,8 @@ final class TerminalSession: NSObject, LocalProcessTerminalViewDelegate {
     nonisolated func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
 }
 
-/// SwiftTerm scrolls only its own scrollback on the wheel. Full-screen TUIs (Claude Code,
-/// OpenClaw) keep their history themselves and ask for mouse reporting, so with mouse
+/// SwiftTerm scrolls only its own scrollback on the wheel. Full-screen TUIs (Claude Code)
+/// keep their history themselves and ask for mouse reporting, so with mouse
 /// reporting on, forward the wheel to the program as SGR wheel events — that's how the
 /// user scrolls back through the conversation. In an alternate screen without mouse
 /// reporting, send arrow keys (xterm's "alternate scroll"). Hold ⌥ for the local buffer.
@@ -649,8 +645,8 @@ final class AgentTerminalView: LocalProcessTerminalView {
     private var pendingLines: CGFloat = 0
 
     /// SwiftTerm pastes text only, so ⌘V with a screenshot on the clipboard did nothing.
-    /// Agents pick images up from a file path in the prompt (OpenClaw and Claude Code
-    /// attach it), so paste copied files as their paths and raw image data as a saved PNG's
+    /// Agents pick images up from a file path in the prompt (Claude Code
+    /// attaches it), so paste copied files as their paths and raw image data as a saved PNG's
     /// path. Plain text pastes as before.
     override func paste(_ sender: Any) {
         guard let paths = Self.pastedPaths(from: .general) else { return super.paste(sender) }
@@ -673,7 +669,7 @@ final class AgentTerminalView: LocalProcessTerminalView {
     }
 
     /// Writes the clipboard image to a PNG under the temp folder (a path without spaces, which
-    /// OpenClaw's image-path detection needs) and returns its path.
+    /// an agent's image-path detection needs) and returns its path.
     private static func savePastedImage(from pasteboard: NSPasteboard) -> String? {
         guard let image = NSImage(pasteboard: pasteboard),
               let tiff = image.tiffRepresentation,

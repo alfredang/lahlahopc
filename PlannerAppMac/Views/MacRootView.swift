@@ -293,7 +293,7 @@ struct MacRootView: View {
                         } label: {
                             Image(systemName: "terminal")
                         }
-                        .help(hermesVisible ? "Hide the agent panel (⌥⌘T)" : "Show the agent panel (⌥⌘T)")
+                        .help(hermesVisible ? "Collapse the AI assistant (⌥⌘T)" : "Open the AI assistant (⌥⌘T)")
                         .accessibilityLabel("Toggle agent panel")
                     }
                 }
@@ -371,6 +371,10 @@ struct MacRootView: View {
                     MacTerminalPanel(isVisible: $hermesVisible)
                         .frame(width: panelWidth)
                         .transition(.move(edge: .trailing))
+                }
+                // Collapsed: a narrow rail stays at the edge, and a click opens the panel again.
+                if !hermesVisible {
+                    AgentPanelRail(isVisible: $hermesVisible)
                 }
             }
             .overlay {

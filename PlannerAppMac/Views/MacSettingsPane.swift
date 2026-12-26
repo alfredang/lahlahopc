@@ -93,13 +93,15 @@ struct MacSettingsPane: View {
             }
 
             Section("Agent terminal panel") {
-                Toggle("Show the agent panel", isOn: $hermesVisible)
+                Toggle("Keep the AI assistant open (off collapses it to a rail at the edge)", isOn: $hermesVisible)
                 Picker("Agent in front at launch", selection: $terminalAgentRaw) {
                     ForEach(TerminalAgent.allCases) { agent in
                         Text(agent.title).tag(agent.rawValue)
                     }
                 }
                 .pickerStyle(.inline)
+                // A choice saved when the panel also offered Hermes and OpenClaw becomes Claude Code.
+                .onAppear { terminalAgentRaw = TerminalAgent.saved(terminalAgentRaw).rawValue }
                 Text("The agent CLI must be on your PATH (e.g. ~/.local/bin). Only one agent runs at a time: the one in front starts at launch, and selecting another tab stops it and resumes the chosen agent. Each tab has New Session and History buttons. Claude Code runs the latest Sonnet, Codex the latest Terra. Pages open in their own window. Shortcut: ⌥⌘T toggles the panel; drag its divider to resize.")
                     .font(.ll(.caption))
                     .foregroundStyle(Theme.secondaryText)

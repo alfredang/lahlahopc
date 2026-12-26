@@ -59,6 +59,7 @@ struct WFTeamView: View {
         var member = WFMember()
         member.kind = kind
         member.managerId = kind == .agent ? doc.coordinator?.id : nil
+        if kind == .agent { member.model = workforce.store.settings.newAgentModel }
         if kind == .human { member.builtinTools = [] }
         return member
     }
@@ -709,7 +710,7 @@ struct WFMemberEditor: View {
     private func loadModels() {
         let key = workforce.store.secrets.secret(WFSecretKey.provider(provider))
         guard !key.isEmpty else {
-            modelNote = "Add a \(provider.title) API key in Settings first."
+            modelNote = "Add a \(provider.title) API key in Settings ▸ AI models."
             return
         }
         loadingModels = true

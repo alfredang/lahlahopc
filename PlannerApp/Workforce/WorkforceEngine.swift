@@ -345,7 +345,7 @@ final class WorkforceEngine {
                     note(.note, "Claude Code is not available on this device", "Running on the model API instead.")
                 }
                 guard !key.isEmpty else {
-                    throw WFRunError.message("Add a \(provider.title) API key in Settings ▸ Model providers.")
+                    throw WFRunError.message("Add a \(provider.title) API key in Settings ▸ AI models.")
                 }
                 guard !member.model.model.isEmpty else {
                     throw WFRunError.message("Choose a model for \(member.displayName).")

@@ -26,7 +26,7 @@ Formerly LahLah OPC and Tertiary Planner. Your tasks, appointments and lists are
 
 | Platform | Get it | Source |
 |---|---|---|
-| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) (version 4.0; 4.1 is not on the App Store yet) | this repo (`PlannerApp/`) |
+| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) (version 4.0; 4.2 is not on the App Store yet) | this repo (`PlannerApp/`) |
 | Mac | [LahLah-OPC.dmg](https://github.com/alfredang/lahlahopc/releases/latest/download/LahLah-OPC.dmg): open it and drag the app onto **Applications** (signed and notarized, no App Store needed) | this repo (`PlannerAppMac/`) |
 | Windows | [LahLah-OPC-Setup.exe](https://github.com/alfredang/lahlahopc_windows/releases/latest/download/LahLah-OPC-Setup.exe) (unsigned: Windows SmartScreen asks you to confirm) | [lahlahopc_windows](https://github.com/alfredang/lahlahopc_windows) |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.tertiaryplannerapp) | [lahlahopc_android](https://github.com/alfredang/lahlahopc_android) |
@@ -35,7 +35,7 @@ The iPhone, iPad and Mac apps share one private iCloud database. A team moves to
 Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read the same
 `workforce.json` ([format](docs/WORKFORCE-SPEC.md)).
 
-## Key features (Mac and Windows 4.1)
+## Key features (Mac and Windows 4.2)
 
 - **Org chart**: add members, set who reports to whom and pick the coordinator.
 - **People and AI agents, or AI agents only**: start a company with you as the CEO at the top, or
@@ -51,6 +51,10 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
 - **Model choices**: OpenAI GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.1 Terra and GPT-6 Luna; Claude
   Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2; DeepSeek Flash (DeepSeek-V4.1-Flash-1214) and
   V4 Pro. You use your own API key, kept in the Mac Keychain or encrypted on Windows.
+- **AI models in one minute (4.2)**: Settings ▸ AI models lists Claude, OpenAI and DeepSeek with
+  the key status, **Enter key**, **Remove key**, **Test key** and a **Get a key** link; other
+  providers are under **More providers**. Pick a **default model for new agents** (kept per
+  device) and, if you want, **use this model for all AI agents** after a confirmation.
 - **Skills and tools**: attach skills (instructions) and connectors (MCP servers) to an agent.
 - **About the business**: describe the company once and every agent reads it.
 
@@ -62,8 +66,9 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
    (Sunrise Bakes, a made-up home bakery with a team, a skill, a connector, a schedule and three
    board cards). The sample is only offered while the team is empty, and it adds planner items
    only when the planner is empty.
-3. In **Settings**, write a few lines about the business and add an API key for OpenAI, Claude or
-   DeepSeek.
+3. In **Settings**, write a few lines about the business. Under **AI models**, add an API key
+   for Claude, OpenAI or DeepSeek (**Get a key** opens the provider's page), press **Test key**,
+   and choose the default model for new agents.
 4. Add agents from a role template (Chief of Staff, Strategy, Market Research, Product
    Development, Customer Service, Marketing, Sales, Finance), then edit each one's role, soul and
    model.
@@ -252,10 +257,9 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
   adjustable), sent automatically through the Hermes WhatsApp bridge or opened in WhatsApp
   for you to send. Set the recipient number in Settings — none is built in.
 - 🤖 **Agent panel (Mac)** — a collapsible right-hand panel (⌥⌘T), laid out like LahLah Video's,
-  with a switch for **Claude Code, Codex, [Hermes Agent](https://hermes-agent.nousresearch.com)
-  and OpenClaw**. Claude Code and Codex are chats: activity ticks as they work, **New chat** and
-  earlier chats, **Full access** or **Ask only**, a model menu and a mic. A header button switches
-  them to their terminal interface; Hermes and OpenClaw are real terminals
+  with a switch for **Claude Code and Codex**. They are chats: activity ticks as they work,
+  **New chat** and earlier chats, **Full access** or **Ask only**, a model menu and a mic. A
+  header button switches them to their terminal interface
   ([SwiftTerm](https://github.com/migueldeicaza/SwiftTerm)). Ask in plain language —
   *"add buy milk tomorrow"*, *"move the n8n task to AI-LMS-TMS"*, *"mark it done"* — and the agent
   edits your plan through a local command bridge (a file inbox the open window answers), reading
@@ -392,8 +396,8 @@ PlannerAppMac/                          — macOS desktop edition (DMG)
                 MacResearchPagesView.swift — Goals and Ideas shown as their rendered pages
                 ProjectBoardView.swift  — project board: stages, Gantt, kanban, emails
                 MacCalendarPane.swift   — month grid / list calendar with holidays
-                MacTerminalPanel.swift  — agent panel: Claude Code / Codex / Hermes /
-                                          OpenClaw tabs, one agent active at a time
+                MacTerminalPanel.swift  — agent panel: Claude Code / Codex tabs,
+                                          one agent active at a time
                 VoiceNote.swift         — voice-note bar under the agent terminal
                 MacBrowserPanel.swift   — page window (reports, replies, sign-in popups)
                 MacUpdatesPane.swift    — Updates and Logs feeds, grouped by day

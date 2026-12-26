@@ -12,6 +12,12 @@ struct WFSetupView: View {
     @State private var pendingImport: (data: Data, doc: WorkforceDoc)?
     @State private var note = ""
     @State private var showingConsent = false
+    @State private var showsMoreProviders = false
+    @State private var removingKey: WFProvider?
+    @State private var testingKeys: Set<WFProvider> = []
+    @State private var keyResults: [WFProvider: (works: Bool, message: String)] = [:]
+    @State private var applyingToAll = false
+    @State private var applyNote = ""
 
     private var doc: WorkforceDoc { workforce.store.doc }
 
@@ -65,16 +71,23 @@ struct WFSetupView: View {
                 }
 
                 Section {
-                    ForEach(WFProvider.allCases) { provider in
-                        Button { editingProvider = provider } label: {
-                            row(provider.title, workforce.store.secrets.secret(WFSecretKey.provider(provider)).isEmpty ? "No API key" : "API key saved on this device", off: false)
+                    ForEach(WFProvider.mainProviders) { mainProvider($0) }
+                    DisclosureGroup(isExpanded: $showsMoreProviders) {
+                        ForEach(WFProvider.moreProviders) { provider in
+                            Button { editingProvider = provider } label: {
+                                row(provider.title, hasKey(provider) ? "API key saved on this device" : "No API key", off: false)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("workforce.provider.\(provider.rawValue)")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("workforce.provider.\(provider.rawValue)")
+                    } label: {
+                        Text("More providers").accessibilityIdentifier("workforce.settings.moreProviders")
                     }
-                } header: { Text("Model providers") } footer: {
+                } header: { Text("AI models") } footer: {
                     Text("Agents run on the provider you choose for each one, with your own API key. Keys stay in this device's Keychain.")
                 }
+
+                defaultModel
 
                 Section {
                     Toggle("Run agents on this device", isOn: $store.settings.runsAgentsHere)
@@ -157,6 +170,165 @@ struct WFSetupView: View {
             }
         } message: {
             Text("Your \(doc.members.count) members and \(doc.cards.count) cards are replaced by the file's \(pendingImport?.doc.members.count ?? 0) members and \(pendingImport?.doc.cards.count ?? 0) cards, on all your Apple devices.")
+        }
+    }
+
+    // MARK: AI models
+
+    private func hasKey(_ provider: WFProvider) -> Bool {
+        !workforce.store.secrets.secret(WFSecretKey.provider(provider)).isEmpty
+    }
+
+    /// One of the three main providers: its key status and the four things to do with a key.
+    private func mainProvider(_ provider: WFProvider) -> some View {
+        let saved = hasKey(provider)
+        let id = provider.rawValue
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(provider.title).font(.ll(.body, .semibold))
+                Spacer()
+                Text(saved ? "API key saved" : "No API key")
+                    .font(.ll(.caption))
+                    .foregroundStyle(saved ? Theme.accent : Theme.secondaryText)
+                    .accessibilityIdentifier("workforce.settings.status.\(id)")
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) { keyButtons(provider, saved: saved); keyLinks(provider, saved: saved) }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 16) { keyButtons(provider, saved: saved) }
+                    HStack(spacing: 16) { keyLinks(provider, saved: saved) }
+                }
+            }
+            .font(.ll(.callout))
+            if let result = keyResults[provider] {
+                Text(result.message)
+                    .font(.ll(.footnote))
+                    .foregroundStyle(result.works ? Theme.secondaryText : Theme.calendarMissed)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("workforce.settings.result.\(id)")
+            }
+        }
+        // Borderless, so each button in the row takes its own tap.
+        .buttonStyle(.borderless)
+        .confirmationDialog("Remove the \(provider.title) API key?", isPresented: Binding(get: { removingKey == provider }, set: { if !$0 { removingKey = nil } }),
+                            titleVisibility: .visible) {
+            Button("Remove key", role: .destructive) {
+                workforce.store.secrets.setSecret("", for: WFSecretKey.provider(provider))
+                keyResults[provider] = nil
+                removingKey = nil
+            }
+            .accessibilityIdentifier("workforce.settings.remove.confirm")
+        } message: {
+            Text("The key is deleted from this device's Keychain. Agents on \(provider.title) stop working on this device until you enter a key again.")
+        }
+    }
+
+    @ViewBuilder
+    private func keyButtons(_ provider: WFProvider, saved: Bool) -> some View {
+        Button(saved ? "Replace key" : "Enter key") {
+            keyResults[provider] = nil
+            editingProvider = provider
+        }
+            .accessibilityIdentifier("workforce.settings.key.\(provider.rawValue)")
+        if saved {
+            Button("Remove key", role: .destructive) { removingKey = provider }
+                .accessibilityIdentifier("workforce.settings.remove.\(provider.rawValue)")
+        }
+    }
+
+    @ViewBuilder
+    private func keyLinks(_ provider: WFProvider, saved: Bool) -> some View {
+        Button(testingKeys.contains(provider) ? "Testing…" : "Test key") { testKey(provider) }
+            .disabled(!saved || testingKeys.contains(provider))
+            .accessibilityIdentifier("workforce.settings.test.\(provider.rawValue)")
+        if let url = provider.keyURL {
+            Link("Get a key", destination: url)
+                .accessibilityIdentifier("workforce.settings.getKey.\(provider.rawValue)")
+        }
+    }
+
+    private func testKey(_ provider: WFProvider) {
+        testingKeys.insert(provider)
+        keyResults[provider] = nil
+        let key = workforce.store.secrets.secret(WFSecretKey.provider(provider))
+        let baseURL = workforce.store.settings.baseURL(provider)
+        Task {
+            keyResults[provider] = await WFProviderClient.testKey(provider: provider, baseURL: baseURL, apiKey: key, http: workforce.engine.http)
+            testingKeys.remove(provider)
+        }
+    }
+
+    /// The provider the default-model pickers show: the stored one (its model id may still be
+    /// being typed), else the app default's.
+    private var defaultProvider: WFProvider {
+        WFProvider(rawValue: workforce.store.settings.defaultProvider) ?? .anthropic
+    }
+
+    /// "from Claude Opus 5.6" when the agents that would change share one model, else "from their current models".
+    private func currentModels(of members: [WFMember]) -> String {
+        let labels = Set(members.map { WFModelRef.newAgent(provider: $0.model.provider, model: $0.model.model).label })
+        return labels.count == 1 ? "from \(labels.first ?? "")" : "from their current models"
+    }
+
+    private func setDefault(_ provider: WFProvider, model: String) {
+        var settings = workforce.store.settings
+        settings.defaultProvider = provider.rawValue
+        settings.defaultModel = model
+        workforce.store.settings = settings
+        applyNote = ""
+    }
+
+    private var defaultModel: some View {
+        let provider = defaultProvider
+        let target = workforce.store.settings.newAgentModel
+        let shownModel = target.provider == provider.rawValue ? target.model : ""
+        let moving = doc.agents(notOn: target)
+        let changing = moving.count
+        let agents = "\(changing) AI agent\(changing == 1 ? "" : "s")"
+        return Section {
+            Picker("Provider", selection: Binding(get: { provider }, set: { setDefault($0, model: $0.model(keeping: target.model)) })) {
+                // The three main providers, and any other that has a key on this device.
+                ForEach(WFProvider.allCases.filter { WFProvider.mainProviders.contains($0) || $0 == provider || hasKey($0) }) {
+                    Text($0.title).tag($0)
+                }
+            }
+            .accessibilityIdentifier("workforce.settings.default.provider")
+            if provider.modelChoices.isEmpty {
+                TextField("Model id", text: Binding(get: { workforce.store.settings.defaultModel }, set: { setDefault(provider, model: $0) }),
+                          prompt: Text("Type a model id"))
+                    .wfPlainInput()
+                    .accessibilityIdentifier("workforce.settings.default.modelId")
+            } else {
+                Picker("Model", selection: Binding(get: { shownModel }, set: { setDefault(provider, model: $0) })) {
+                    if !provider.builtInModels.contains(shownModel) { Text(shownModel.isEmpty ? "Choose…" : shownModel).tag(shownModel) }
+                    ForEach(provider.modelChoices, id: \.id) { Text($0.label).tag($0.id) }
+                }
+                .accessibilityIdentifier("workforce.settings.default.model")
+            }
+            Button("Use this model for all AI agents") {
+                applyNote = ""
+                applyingToAll = true
+            }
+            .accessibilityIdentifier("workforce.settings.applyAll")
+            .confirmationDialog("Change \(agents) to \(target.label)?", isPresented: $applyingToAll, titleVisibility: .visible) {
+                Button("Change \(agents)") {
+                    guard changing > 0 else { return }
+                    let changed = workforce.store.useModelForAllAgents(target)
+                    applyNote = "Changed \(changed) AI agent\(changed == 1 ? "" : "s") to \(target.label)."
+                }
+                .disabled(changing == 0)
+                .accessibilityIdentifier("workforce.settings.applyAll.confirm")
+            } message: {
+                Text(changing == 0
+                     ? "Every AI agent is already on \(target.label) with the default effort. There is nothing to change."
+                     : "\(agents) change\(changing == 1 ? "s" : "") \(currentModels(of: moving)) to \(target.label), switched-off agents included, and the effort goes back to the model's default. People are not changed. The team changes on all your Apple devices.")
+            }
+            if !applyNote.isEmpty {
+                Text(applyNote).font(.ll(.footnote)).foregroundStyle(Theme.secondaryText)
+                    .accessibilityIdentifier("workforce.settings.applyAll.note")
+            }
+        } header: { Text("Default model for new agents") } footer: {
+            Text("New agents on this device start on \(target.label): a blank agent, a template, a starter team and the sample company. The choice is kept on this device, not in the team file.")
         }
     }
 
@@ -384,16 +556,14 @@ struct WFProviderEditor: View {
         result = ""
         let base = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let secret = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        // A key typed just now is saved first, then tested.
+        workforce.store.secrets.setSecret(secret, for: WFSecretKey.provider(provider))
+        workforce.store.settings.baseURLs[provider.rawValue] = base
         Task {
-            do {
-                let models = try await WFProviderClient.models(provider: provider, baseURL: base.isEmpty ? provider.defaultBaseURL : base,
-                                                               apiKey: secret, http: workforce.engine.http)
-                failed = false
-                result = "The key works. \(models.count) models available."
-            } catch {
-                failed = true
-                result = WorkforceEngine.text(of: error)
-            }
+            let outcome = await WFProviderClient.testKey(provider: provider, baseURL: base.isEmpty ? provider.defaultBaseURL : base,
+                                                         apiKey: secret, http: workforce.engine.http)
+            failed = !outcome.works
+            result = outcome.message
             testing = false
         }
     }

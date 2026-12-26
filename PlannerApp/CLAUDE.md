@@ -96,7 +96,13 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   on this device" on (off by default on phones and tablets). Two such devices can both pick up
   the same card or schedule.
 - Nothing is sent before the consent sheet is accepted. The settings area is titled "Settings"
-  (enum case `.setup`); error hints say "… in Settings ▸ Model providers".
+  (enum case `.setup`); error hints say "… in Settings ▸ AI models" (4.2; it was "Model providers").
+- Settings ▸ AI models (4.2): Claude, OpenAI, DeepSeek first (`WFProvider.mainProviders`), the rest
+  under "More providers". The default model for new agents is per device
+  (`WFDeviceSettings.defaultProvider/defaultModel` in UserDefaults, never in the team file);
+  `settings.newAgentModel` resolves it with a fallback to the app default, and a blank agent, a
+  template, the starter teams and the sample company use it. "Use this model for all AI agents" is
+  `WorkforceStore.useModelForAllAgents` (agents only, effort reset, each through `save`).
 - Mirrored members (`WorkforceRoster.swift`): a Mac adds its Claude Code staff agents and the
   people in its HR roster to the team (reader and schedule in `../PlannerAppMac/CLAUDE.md`). An
   agent keeps `claudeAgent` and a copy of its file in `claudeProfile` (instructions, summary,
@@ -105,7 +111,7 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   run uses the member's own instructions, else the agent file (Mac), else `claudeProfile.prompt`.
   The phone never writes them. Org chart: reports without reports stack in a column from three
   up and fold from eight up (`WFOrgNode`).
-- Tests: `scripts/test-workforce.swift` (run line at its top, 201 checks, no simulator),
+- Tests: `scripts/test-workforce.swift` (run line at its top, 308 checks, no simulator),
   `PlannerAppUITests/WorkforceTests.swift` and `HomeNavigationTests.swift` (tabs, Home, Projects,
   More menu; it saves screenshots to `$SHOT_DIR` when run with `TEST_RUNNER_SHOT_DIR=<dir>`).
 - About has the Privacy Policy and Terms of Use links (company pages; never host app-specific ones).

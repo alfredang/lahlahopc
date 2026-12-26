@@ -93,11 +93,45 @@ enum WFProvider: String, CaseIterable, Identifiable, Sendable {
 
     static let efforts = ["", "low", "medium", "high", "xhigh", "max"]
 
+    /// The providers Settings ▸ AI models shows first, in this order. The rest are under "More providers".
+    static let mainProviders: [WFProvider] = [.anthropic, .openai, .deepseek]
+    static var moreProviders: [WFProvider] { allCases.filter { !mainProviders.contains($0) } }
+
+    /// The page "Get a key" opens in the browser.
+    var keyURL: URL? {
+        switch self {
+        case .anthropic: return URL(string: "https://platform.claude.com/settings/keys")
+        case .openai: return URL(string: "https://platform.openai.com/api-keys")
+        case .deepseek: return URL(string: "https://platform.deepseek.com/api_keys")
+        case .glm, .kimi, .openrouter: return nil
+        }
+    }
+
     /// Claude models that take the server-side refusal fallback.
     static let fallbackModels: Set<String> = [
         "claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-6", "claude-opus-5-5", "claude-opus-5",
         "claude-sonnet-5-6", "claude-sonnet-5-5",
     ]
+}
+
+extension WFModelRef {
+    /// The model a new agent starts on: this device's choice (Settings ▸ AI models) when it is
+    /// usable, else the app's default (the same on every platform). Usable means a known provider
+    /// and a model id of 1 to 200 characters after trimming. It has no effort.
+    static func newAgent(provider: String, model: String) -> WFModelRef {
+        var ref = WFModelRef()
+        let id = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let known = WFProvider(rawValue: provider), (1...200).contains(id.count) else { return ref }
+        ref.provider = known.rawValue
+        ref.model = id
+        return ref
+    }
+
+    /// "GPT-6.2 Sol" for a model choice, "GLM glm-5" for a typed id.
+    var label: String {
+        guard let known = WFProvider(rawValue: provider) else { return model }
+        return known.builtInModels.contains(model) ? known.modelLabel(model) : "\(known.title) \(model)"
+    }
 }
 
 /// A tool as offered to a model.
@@ -169,6 +203,22 @@ enum WFProviderClient {
         return Array(Set(ids)).sorted()
     }
 
+    /// "Test key": asks for the model list and says in plain words whether the key works.
+    static func testKey(provider: WFProvider, baseURL: String, apiKey: String, http: WFHTTP) async -> (works: Bool, message: String) {
+        do {
+            let found = try await models(provider: provider, baseURL: baseURL, apiKey: apiKey, http: http)
+            return (true, "The key works. \(found.count) model\(found.count == 1 ? "" : "s") available.")
+        } catch let error as WFRunError {
+            let detail = (error.errorDescription ?? "").replacingOccurrences(of: keyHint, with: "")
+            return (false, "The key did not work. \(detail)")
+        } catch {
+            let detail = await WorkforceEngine.text(of: error)
+            return (false, "The key could not be tested. \(detail)")
+        }
+    }
+
+    static let keyHint = " Check the API key in Settings ▸ AI models."
+
     static func trimmed(_ baseURL: String) -> String {
         var text = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.hasSuffix("/") { text.removeLast() }
@@ -193,7 +243,7 @@ enum WFProviderClient {
         detail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
         var text = "\(provider.title) \(response.statusCode)" + (detail.isEmpty ? "" : ": \(detail)")
         if response.statusCode == 401 || response.statusCode == 403 {
-            text += " Check the API key in Settings ▸ Model providers."
+            text += keyHint
         }
         throw WFRunError.message(text)
     }

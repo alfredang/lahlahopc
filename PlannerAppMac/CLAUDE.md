@@ -98,17 +98,16 @@ the workspace `memory/` folder.
   `MacSettingsPane` (Settings scene, ⌘,), `MacAgentProfileView`/`MacAgentChatView`/
   `DigitalWorkforceArtifactView`.
 - `Views/MacTerminalPanel.swift` — right-hand agent panel (⌥⌘T, `hermesPanelVisible`):
-  styled like LahLah Video's AI panel, a segmented switch over `TerminalAgent` = claude / codex /
-  hermes / openclaw (front one in
-  `terminalAgent` AppStorage, default Claude Code). **One agent runs at a time:** `startSelected()` at launch starts
+  styled like LahLah Video's AI panel, a segmented switch over `TerminalAgent` = claude / codex (front one in
+  `terminalAgent` AppStorage, default Claude Code; Hermes and OpenClaw left the panel in 4.2, and
+  a saved `hermes`/`openclaw` choice reads as Claude Code through `TerminalAgent.saved`). **One agent runs at a time:** `startSelected()` at launch starts
   the front one; `selectTerminal` stops the active agent and starts the chosen one. Claude Code and Codex are chats
   (`PanelChatView`, `Services/PanelChat` runs `claude -p` / `codex exec --json` once per message
   and resumes by session id; parsing and arguments in `PanelChatStream`, tested by
   `scripts/test-panel-chat.swift`; chats saved in `<workspace>/chats/`; access Full / Ask only,
   default Full). A header button gives them their terminal view instead
-  (`panelChatTerminalView`); Hermes and OpenClaw are always SwiftTerm terminals. Each agent's first start
-  after Planner launches is a new session (no `--continue`/`resume`; OpenClaw gets a per-launch
-  `--session planner-<time>` key); returning to it later in the same run resumes it. Default models:
+  (`panelChatTerminalView`). Each agent's first start
+  after Planner launches is a new session (no `--continue`/`resume`); returning to it later in the same run resumes it. Default models:
   Claude Code `sonnet`, Codex `gpt-6.1-terra` (`TerminalAgent.claudeModel` / `codexModel`); the chat's
   model menu can change them, the terminal view always uses them. The panel has no browser: `MacBrowserPanel.swift`
   is the separate page window (`PageWindow`, `AgentBrowser.shared`) where reports

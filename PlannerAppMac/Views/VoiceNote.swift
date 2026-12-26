@@ -7,7 +7,7 @@ import WhisperKit
 /// and talk, release to send; slide left to cancel; slide up, or just tap, to keep recording
 /// hands-free and send with the button. Speech becomes text on this Mac with Whisper (WhisperKit,
 /// large-v3 turbo), biased toward Planner's own words (list names, agents), and goes straight to
-/// the prompt of the agent in front (Claude Code, Codex, Hermes or OpenClaw).
+/// the prompt of the agent in front (Claude Code or Codex).
 @MainActor
 final class VoiceNote: ObservableObject {
     static let shared = VoiceNote()

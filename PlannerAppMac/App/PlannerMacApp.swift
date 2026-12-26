@@ -126,7 +126,7 @@ struct PlannerMacApp: App {
         .commands {
             SidebarCommands()   // View > Toggle Sidebar
             CommandGroup(after: .sidebar) {
-                Button(hermesVisible ? "Hide Hermes Terminal" : "Show Hermes Terminal") {
+                Button(hermesVisible ? "Collapse AI Assistant" : "Open AI Assistant") {
                     hermesVisible.toggle()
                 }
                 .keyboardShortcut("t", modifiers: [.command, .option])

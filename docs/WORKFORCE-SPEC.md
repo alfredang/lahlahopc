@@ -185,7 +185,8 @@ cannot be made to work on the platform, fall back to raw HTTP as above and say s
 ### Errors
 A non-2xx answer fails the run with `"<Provider> <status>: <the API's error message>"` (never the key).
 401/403 adds "Check the API key in Settings ▸ Model providers." No key at all fails before any request
-with "Add a <Provider> API key in Settings ▸ Model providers."
+with "Add a <Provider> API key in Settings ▸ Model providers." (From 4.2 both say "Settings ▸ AI models":
+see section 12.)
 
 ## 3. Running an agent
 
@@ -294,7 +295,7 @@ Schedules and incoming webhooks call `run` directly whatever the mode; that agen
 
 - Provider API keys, connector tokens, webhook secrets → the platform's secure store
   (Keychain / Android Keystore-backed EncryptedSharedPreferences or equivalent / Electron `safeStorage`).
-- Provider base URL overrides, consent, "Run agents on this device" (default: on for Mac and Windows,
+- The default model for new agents (4.2, section 12). Provider base URL overrides, consent, "Run agents on this device" (default: on for Mac and Windows,
   off for phones and tablets), incoming webhook port and on/off, run history.
 
 ## 7. Sync, import, export
@@ -545,3 +546,65 @@ for starting from scratch. It is refused when the team has members. It makes, in
 No schedule fires and no model is called by loading it. Test vector: loading it into an empty team gives 6
 members, 1 skill, 1 connector, 3 cards and a disabled schedule; loading it again is refused; with a planner
 that already has an item the planner is left exactly as it was.
+
+## 12. Version 4.2: AI models in Settings, a device default model, "use for all AI agents"
+
+Nothing in the team file changes. A 4.1 app reads a 4.2 team exactly as before.
+
+### Settings ▸ AI models (replaces "model providers" in section 8)
+- **Three featured providers, shown open, in this order: Claude (`anthropic`), OpenAI (`openai`),
+  DeepSeek (`deepseek`).** Each shows a status tag ("Key set" / "No key"), the API key field with Save and
+  Remove, a **Get a key** link opened in the system browser, and a **Test key** button. Test key is the
+  "Load models" call of section 2; it first saves a key that was typed and not yet saved. Its result is one
+  plain line: "It works: N models available." or the error of section 2.
+  | Provider | Get a key |
+  |---|---|
+  | Claude | `https://platform.claude.com/settings/keys` |
+  | OpenAI | `https://platform.openai.com/api-keys` |
+  | DeepSeek | `https://platform.deepseek.com/api_keys` |
+- The base URL of a featured provider is under an **Advanced** disclosure, closed by default.
+- GLM, Kimi and OpenRouter are under a collapsed **More providers** group and behave as in 4.1.
+- API keys only. There is no "sign in with a subscription" control. Keep the text that keys are in the
+  platform's secure storage and are never exported or put in the team file.
+- The key errors of section 2 now read "Check the API key in Settings ▸ AI models." and
+  "Add a <Provider> API key in Settings ▸ AI models."
+
+### Default model for new agents (device-local, section 6)
+A device setting, **never in the team file and never exported**:
+```json
+"defaultModel": { "provider": "openai", "model": "gpt-6.3-astra" }
+```
+or `null` / absent when the admin has not chosen one. There is no `effort` in it.
+- **Valid** when `provider` is one of the six provider ids and `model` is a string of 1 to 200 characters
+  after trimming. Anything else (missing, wrong type, unknown provider, empty model) is read as not set.
+- **Not set** means the built-in default of 4.1: `anthropic` / `claude-opus-5-6`.
+- **Picker.** A provider list with the three featured providers plus any other provider that has a key
+  (and the stored one, if it is neither), then that provider's model choices (section 11) as one-tap
+  buttons by label. Picking a provider stores it with its first choice; picking a button stores that
+  model. A provider with no built-in choices asks for a typed model id and stores nothing until one is
+  given. Choosing a default changes no existing member.
+- **Who takes it.** Every AI agent the app creates gets `model = { provider, model, effort: "" }` from the
+  default at the moment it is created: the blank "Add agent" draft (and the "Add human" draft, because its
+  kind can be switched to AI agent before it is saved), "Add from a template", both company
+  teams, and the sample company (Sunrise Bakes). No template carries a model of its own. A duplicated
+  member keeps the model of the member it copies. An imported team keeps its models. A human created by a
+  company team or the sample keeps the built-in value in its unused `model` field.
+
+### Use this model for all AI agents
+A button beside the default. It opens a confirmation that states how many AI agents will change, what
+they are on now (grouped: "3 on Claude · Claude Opus 5.6, 1 on OpenAI · gpt-x") and what they will change
+to. Nothing changes before the admin confirms. On confirm, every member with `kind: "agent"` that is not
+already on that provider and model with an empty effort gets `model.provider`, `model.model` and
+`model.effort = ""` (unknown fields of `model` are kept) and a new `updatedAt`. Agents that are switched
+off are included. Agents already on it, and every human, are left byte for byte as they were. When no
+agent would change the confirmation says so and its confirm button is disabled.
+
+### Test vectors
+- No default, or an invalid one (`{"provider":"gemini","model":"x"}`, `{"provider":"openai","model":" "}`,
+  a string): a new company team's agents are all `anthropic` / `claude-opus-5-6` / `""`.
+- Default `deepseek` / `deepseek-flash`: both company teams and the sample company have five agents on
+  `deepseek` / `deepseek-flash` / `""`; the human "You" is unchanged; the team file does not contain
+  `defaultModel`.
+- Starter trio with Nova already on `openai` / `gpt-6.2-sol` and Quill on Claude with effort `high`: "use
+  for all" with `openai` / `gpt-6.2-sol` reports two agents to change (Atlas, Quill), leaves Nova and the
+  human untouched, and afterwards reports none.

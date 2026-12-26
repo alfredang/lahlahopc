@@ -325,6 +325,15 @@ struct WFMember: Hashable, Sendable, Identifiable {
         return Array(merged.suffix(memoryLimit))
     }
 
+    /// This member on another provider and model, with the effort back at the model's own default.
+    func switched(to ref: WFModelRef) -> WFMember {
+        var member = self
+        member.model.provider = ref.provider
+        member.model.model = ref.model
+        member.model.effort = ""
+        return member
+    }
+
     var isAgent: Bool { kind == .agent }
     var displayName: String { name.isEmpty ? "Unnamed" : name }
     /// "Atlas (Coordinator)" for prompts and pickers.
@@ -699,9 +708,15 @@ struct WorkforceDoc: Hashable, Sendable {
 
     // MARK: Company team and role templates (spec section 11)
 
+    /// The AI agents "Use this model for all AI agents" would change: those not already on this
+    /// provider and model with the default effort. People are never among them.
+    func agents(notOn ref: WFModelRef) -> [WFMember] {
+        members.filter { $0.isAgent && $0.model != $0.switched(to: ref).model }
+    }
+
     /// The team a new company starts with: Atlas runs Oracle, Nova, Forge and Echo. With `withOwner`
-    /// a person ("You", CEO) is at the top; without, Atlas is.
-    static func companyTeam(withOwner: Bool, now: Date = Date()) -> WorkforceDoc {
+    /// a person ("You", CEO) is at the top; without, Atlas is. The agents start on `model`.
+    static func companyTeam(withOwner: Bool, model: WFModelRef = WFModelRef(), now: Date = Date()) -> WorkforceDoc {
         var doc = WorkforceDoc()
         var owner: WFMember?
         if withOwner {
@@ -712,10 +727,10 @@ struct WorkforceDoc: Hashable, Sendable {
             you.updatedAt = now
             owner = you
         }
-        var atlas = WFRoleTemplate.all[0].member(now: now)
+        var atlas = WFRoleTemplate.all[0].member(model: model, now: now)
         atlas.managerId = owner?.id
         let reports = WFRoleTemplate.all[1...4].map { template -> WFMember in
-            var member = template.member(now: now)
+            var member = template.member(model: model, now: now)
             member.managerId = atlas.id
             return member
         }
@@ -726,8 +741,8 @@ struct WorkforceDoc: Hashable, Sendable {
 
     /// The sample company of spec section 11 (Sunrise Bakes): the people-and-agents team with a
     /// skill, a connector, a switched-off schedule, one memory note and three board cards.
-    static func sampleCompany(now: Date = Date()) -> WorkforceDoc {
-        var doc = companyTeam(withOwner: true, now: now)
+    static func sampleCompany(model: WFModelRef = WFModelRef(), now: Date = Date()) -> WorkforceDoc {
+        var doc = companyTeam(withOwner: true, model: model, now: now)
         doc.companyName = "Sunrise Bakes"
         doc.mission = "Fresh bakes for every celebration, ordered online and delivered the same day."
         doc.about = "Sunrise Bakes is a home bakery in Singapore run by one owner. We sell celebration cakes, cookies and festive gift boxes through our website and Instagram, and deliver island-wide. Most orders come from families and small offices. Revenue is highest before Chinese New Year, Hari Raya, Deepavali and Christmas. This quarter we are working on a new website with online payment, corporate gift boxes, and faster replies to customer messages."
@@ -779,8 +794,8 @@ struct WorkforceDoc: Hashable, Sendable {
 
     /// Adds one agent from a template: it reports to the coordinator, else to the top of the chart,
     /// and a name the team already has gets " 2", " 3", …
-    mutating func add(_ template: WFRoleTemplate, now: Date = Date()) -> WFMember {
-        var member = template.member(now: now)
+    mutating func add(_ template: WFRoleTemplate, model: WFModelRef = WFModelRef(), now: Date = Date()) -> WFMember {
+        var member = template.member(model: model, now: now)
         let taken = Set(members.map { $0.name.lowercased() })
         if taken.contains(member.name.lowercased()) {
             var number = 2
@@ -802,8 +817,9 @@ struct WFRoleTemplate: Identifiable, Hashable, Sendable {
     var prompt: String
     var id: String { title }
 
-    func member(now: Date = Date()) -> WFMember {
+    func member(model: WFModelRef = WFModelRef(), now: Date = Date()) -> WFMember {
         var member = WFMember()
+        member.model = model
         member.name = name
         member.role = role
         member.soul = soul

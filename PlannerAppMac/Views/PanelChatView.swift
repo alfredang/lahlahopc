@@ -13,11 +13,24 @@ struct PanelChatView: View {
     /// Bumped to give the message box the keyboard.
     @State private var focusRequest = 0
 
-    private static let ideas = [
-        "What needs me today?",
-        "Add “buy milk” to my to-dos for tomorrow",
-        "What is overdue, and what should I chase first?",
-        "Plan my week around my appointments",
+    /// One-tap starts for an empty chat. The panel's agent advises and edits the planner (to-dos,
+    /// appointments, lists); it does not change the Workforce team, so the team prompts ask for advice.
+    private static let ideaGroups: [(title: String, ideas: [String])] = [
+        ("Run the company", [
+            "Propose this quarter's strategy",
+            "Research my market and competitors",
+            "Plan a new product",
+            "Draft replies to customer questions",
+        ]),
+        ("Manage the team", [
+            "Which AI agent should I add for marketing, and what should its role be?",
+            "Suggest the roles a one person company needs, and who reports to whom",
+            "Summarise what got done this week from my to-dos",
+        ]),
+        ("Plan my day", [
+            "What needs me today?",
+            "What is overdue, and what should I chase first?",
+        ]),
     ]
 
     var body: some View {
@@ -67,25 +80,35 @@ struct PanelChatView: View {
 
     private var empty: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("What are we planning today?")
+            Text("What should the team work on?")
                 .font(.ll(size: 14, weight: .bold))
-            Text("Ask about your plan, or change it. \(chat.agent.title) edits your to-dos and appointments as you watch.")
+                .accessibilityAddTraits(.isHeader)
+            Text("Ask for advice on the business, or about your plan. \(chat.agent.title) edits your to-dos and appointments as you watch.")
                 .font(.ll(size: 12.5))
                 .foregroundStyle(LL.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(Self.ideas, id: \.self) { idea in
-                Button { chat.send(idea) } label: {
-                    Text(idea)
-                        .font(.ll(size: 12.5))
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
-                        .background(LL.card, in: RoundedRectangle(cornerRadius: 9))
-                        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(LL.hairlineStrong))
-                        .contentShape(Rectangle())
+            ForEach(Self.ideaGroups, id: \.title) { group in
+                Text(group.title.uppercased())
+                    .font(.ll(size: 11, weight: .semibold))
+                    .foregroundStyle(LL.muted)
+                    .padding(.top, 8)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(group.ideas, id: \.self) { idea in
+                    Button { chat.send(idea) } label: {
+                        Text(idea)
+                            .font(.ll(size: 12.5))
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(LL.card, in: RoundedRectangle(cornerRadius: 9))
+                            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(LL.hairlineStrong))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(idea)
+                    .accessibilityHint("Sends this to \(chat.agent.title)")
                 }
-                .buttonStyle(.plain)
             }
         }
     }
@@ -194,6 +217,7 @@ struct PanelChatView: View {
         }
         .buttonStyle(.plain)
         .help(chat.running ? "Stop the agent" : ready ? "Send (Return)" : "Type a message first")
+        .accessibilityLabel(chat.running ? "Stop the agent" : "Send")
     }
 
     private func submit() {

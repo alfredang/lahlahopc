@@ -224,6 +224,137 @@ struct WorkforceTests {
         check(fresh.doc.members.count == 5 && fresh.doc.members.allSatisfy(\.isAgent), "an empty team can start with AI agents only")
     }
 
+    /// Version 4.2: Settings ▸ AI models. The device's default model for new agents, one model for
+    /// every AI agent, and the plain answer of "Test key".
+    @MainActor
+    static func version42() async {
+        // The three main providers, in order, each with its "Get a key" page.
+        equal(WFProvider.mainProviders.map(\.title), ["Claude", "OpenAI", "DeepSeek"], "4.2: Claude, OpenAI, DeepSeek come first")
+        equal(WFProvider.moreProviders, [.glm, .kimi, .openrouter], "4.2: the others are under More providers")
+        equal(WFProvider.mainProviders.map { $0.keyURL?.absoluteString ?? "" },
+              ["https://platform.claude.com/settings/keys", "https://platform.openai.com/api-keys", "https://platform.deepseek.com/api_keys"],
+              "4.2: the Get a key pages")
+
+        // The default model: the device's choice when usable, else the app's default.
+        func ref(_ provider: String, _ model: String) -> [String] {
+            let found = WFModelRef.newAgent(provider: provider, model: model)
+            return [found.provider, found.model, found.effort]
+        }
+        let appDefault = ["anthropic", "claude-opus-5-6", ""]
+        equal(ref("", ""), appDefault, "4.2: nothing chosen gives the app's default")
+        equal(ref("openai", "gpt-6.3-astra"), ["openai", "gpt-6.3-astra", ""], "4.2: a provider and one of its choices is used")
+        equal(ref("deepseek", "deepseek-v4-pro"), ["deepseek", "deepseek-v4-pro", ""], "4.2: DeepSeek too")
+        equal(ref("openai", " my-fine-tune "), ["openai", "my-fine-tune", ""], "4.2: any id of 1 to 200 characters is kept, trimmed")
+        equal(ref("openai", String(repeating: "m", count: 200))[1].count, 200, "4.2: 200 characters is the limit")
+        equal(ref("openai", String(repeating: "m", count: 201)), appDefault, "4.2: a longer id is read as not set")
+        equal(ref("openai", ""), appDefault, "4.2: a provider without a model falls back")
+        equal(ref("mystery", "gpt-6.3-astra"), appDefault, "4.2: an unknown provider falls back")
+        equal(ref("glm", " glm-5 "), ["glm", "glm-5", ""], "4.2: a provider without choices takes a typed id, trimmed")
+        equal(ref("glm", "  "), appDefault, "4.2: and falls back when the id is empty")
+        equal(WFModelRef.newAgent(provider: "openai", model: "gpt-6.2-sol").label, "GPT-6.2 Sol", "4.2: a choice is shown by its label")
+        equal(WFModelRef.newAgent(provider: "glm", model: "glm-5").label, "GLM glm-5", "4.2: a typed id with its provider")
+
+        // The choice is kept per device (UserDefaults), never in the team file.
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("wf-test-" + UUID().uuidString)
+        let suite = "wf-test-" + UUID().uuidString
+        func open() -> WorkforceStore {
+            WorkforceStore(directory: directory, secrets: WFMemorySecrets(), defaults: UserDefaults(suiteName: suite)!)
+        }
+        let store = open()
+        equal(store.settings.newAgentModel, WFModelRef(), "4.2: a new device starts on the app's default")
+        store.createStarterTeam(withOwner: false)
+        check(store.doc.members.allSatisfy { $0.model == WFModelRef() }, "4.2: with no default set a starter team is as before")
+        store.settings.defaultProvider = "deepseek"
+        store.settings.defaultModel = "deepseek-v4-pro"
+        let reopened = open()
+        equal([reopened.settings.defaultProvider, reopened.settings.defaultModel], ["deepseek", "deepseek-v4-pro"], "4.2: the default is saved on the device")
+        let muse = reopened.add(WFRoleTemplate.all[5])
+        equal([muse.model.provider, muse.model.model], ["deepseek", "deepseek-v4-pro"], "4.2: a template agent takes the device default")
+        check(!muse.soul.isEmpty && muse.name == "Muse", "4.2: and keeps its soul and name")
+        let file = String(decoding: reopened.exportData(), as: UTF8.self)
+        check(!file.contains("defaultProvider") && !file.contains("defaultModel"), "4.2: the team file has no default-model field")
+        equal((try? WorkforceDoc(data: reopened.exportData()))?.members.map(\.model), reopened.doc.members.map(\.model), "4.2: and it carries each agent's own model as before")
+
+        func fresh(_ provider: String, _ model: String) -> WorkforceStore {
+            let made = WorkforceStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("wf-test-" + UUID().uuidString),
+                                      secrets: WFMemorySecrets(), defaults: UserDefaults(suiteName: "wf-test-" + UUID().uuidString)!)
+            made.settings.defaultProvider = provider
+            made.settings.defaultModel = model
+            return made
+        }
+        let starter = fresh("openai", "gpt-6.3-astra")
+        starter.createStarterTeam(withOwner: true)
+        let starterAgents = starter.doc.members.filter(\.isAgent)
+        check(starterAgents.count == 5 && starterAgents.allSatisfy { $0.model.provider == "openai" && $0.model.model == "gpt-6.3-astra" && $0.model.effort.isEmpty },
+              "4.2: a starter team's agents take the device default")
+        check(starter.doc.members.filter { !$0.isAgent }.allSatisfy { $0.model == WFModelRef() }, "4.2: the person in it is as before")
+        let sample = fresh("anthropic", "claude-haiku-5-5")
+        sample.loadSampleCompany()
+        check(sample.doc.members.filter(\.isAgent).allSatisfy { $0.model.model == "claude-haiku-5-5" } && sample.doc.cards.count == 3,
+              "4.2: the sample company's agents take the device default")
+        let invalid = fresh("mystery", "gpt-6.3-astra")
+        invalid.createStarterTeam(withOwner: false)
+        check(invalid.doc.members.allSatisfy { $0.model == WFModelRef() }, "4.2: an invalid default leaves new agents on the app's default")
+        equal(WorkforceDoc.sampleCompany(now: at("2026-12-26T02:00:00Z")).members.map(\.model),
+              WorkforceDoc.sampleCompany(model: WFModelRef(), now: at("2026-12-26T02:00:00Z")).members.map(\.model), "4.2: the pure sample is unchanged without a model")
+
+        // Choosing a default changes no existing member, and an imported team keeps its models.
+        let kept = fresh("", "")
+        kept.createStarterTeam(withOwner: true)
+        let keptDoc = kept.doc
+        kept.settings.defaultProvider = "openai"
+        kept.settings.defaultModel = "gpt-6-luna"
+        check(kept.doc == keptDoc, "4.2: choosing a default changes no existing member")
+        let importer = fresh("deepseek", "deepseek-flash")
+        try? importer.importData(kept.exportData())
+        equal(importer.doc.members.map(\.model), keptDoc.members.map(\.model), "4.2: an imported team keeps its models")
+
+        // One model for every AI agent.
+        let team = fresh("", "")
+        team.loadSampleCompany(now: at("2026-12-26T02:00:00Z"))
+        var atlas = team.doc.members.first { $0.name == "Atlas" }!
+        atlas.model.effort = "high"
+        try? team.save(atlas)
+        var nova = team.doc.members.first { $0.name == "Nova" }!
+        nova.enabled = false
+        try? team.save(nova)
+        let target = WFModelRef.newAgent(provider: "openai", model: "gpt-6.2-sol")
+        let person = team.doc.members.first { !$0.isAgent }!
+        equal(team.doc.agents(notOn: target).count, 5, "4.2: five AI agents would change, the switched-off one included")
+        equal(team.doc.agents(notOn: WFModelRef()).map(\.name), ["Atlas"], "4.2: an agent on the model but with an effort set still changes")
+        let untouched = team.doc
+        _ = team.doc.agents(notOn: target)
+        check(team.doc == untouched, "4.2: counting changes nothing")
+        let stamp = Date()
+        equal(team.useModelForAllAgents(target), 5, "4.2: all five are changed")
+        let after = team.doc
+        check(after.members.filter(\.isAgent).allSatisfy { $0.model.provider == "openai" && $0.model.model == "gpt-6.2-sol" && $0.model.effort.isEmpty },
+              "4.2: every AI agent is on the model with the default effort")
+        check(after.members.filter(\.isAgent).allSatisfy { $0.updatedAt >= stamp }, "4.2: each goes through save, so it syncs")
+        check(after.member(person.id) == person, "4.2: the person is not touched")
+        let echo = after.members.first { $0.name == "Echo" }!, echoBefore = untouched.members.first { $0.name == "Echo" }!
+        check(echo.soul == echoBefore.soul && echo.memory == echoBefore.memory && echo.skillIds == echoBefore.skillIds
+              && echo.managerId == echoBefore.managerId && echo.runner == echoBefore.runner, "4.2: nothing else about an agent changes")
+        check(after.members.first { $0.name == "Atlas" }!.schedules.count == 1 && after.cards == untouched.cards && after.coordinatorId == untouched.coordinatorId,
+              "4.2: schedules, cards and the coordinator stay")
+        equal(team.useModelForAllAgents(target), 0, "4.2: a second time changes no one")
+        check(team.doc == after, "4.2: and leaves the team as it is")
+        check((try? after.validate()) != nil, "4.2: the team is still a valid team file")
+
+        // "Test key" says in plain words what happened, and never shows the key.
+        let http = FakeHTTP()
+        http.handler = { _, _ in FakeHTTP.Answer(body: #"{"data":[{"id":"claude-opus-5-6"},{"id":"claude-haiku-5-5"}]}"#) }
+        let good = await WFProviderClient.testKey(provider: .anthropic, baseURL: "https://api.anthropic.com", apiKey: "sk-ant-SECRETKEY", http: http)
+        check(good.works && good.message == "The key works. 2 models available.", "4.2: a working key: \(good.message)")
+        equal(http.requests.last?.value(forHTTPHeaderField: "x-api-key"), "sk-ant-SECRETKEY", "4.2: the test uses the model-list call with the key")
+        equal(http.requests.last?.url?.path, "/v1/models", "4.2: on the provider's model list")
+        http.handler = { _, _ in FakeHTTP.Answer(status: 401, body: #"{"error":{"message":"Incorrect API key provided."}}"#) }
+        let bad = await WFProviderClient.testKey(provider: .openai, baseURL: "https://api.openai.com/v1", apiKey: "sk-test-SECRETKEY", http: http)
+        check(!bad.works, "4.2: a refused key does not work")
+        equal(bad.message, "The key did not work. OpenAI 401: Incorrect API key provided.", "4.2: with the provider's own words")
+        check(!bad.message.contains("SECRETKEY") && !good.message.contains("SECRETKEY"), "4.2: the key is never in the message")
+    }
+
     nonisolated(unsafe) static var failures = 0
     nonisolated(unsafe) static var checks = 0
 
@@ -296,6 +427,7 @@ struct WorkforceTests {
         await mcpClient()
         roster()
         await version41()
+        await version42()
         print(failures == 0 ? "OK: \(checks) checks passed" : "\(failures) of \(checks) checks FAILED")
         exit(failures == 0 ? 0 : 1)
     }
@@ -706,13 +838,13 @@ struct WorkforceTests {
         let atlas = store.doc.coordinator!
         let run = await engine.run(atlas, input: "Hello", origin: "chat")
         equal(run.status, .failed, "(f) a 401 fails the run")
-        equal(run.error, "OpenAI 401: Incorrect API key provided. Check the API key in Settings ▸ Model providers.", "(f) with the Settings hint")
+        equal(run.error, "OpenAI 401: Incorrect API key provided. Check the API key in Settings ▸ AI models.", "(f) with the Settings hint")
         check(!run.error.contains("SECRETKEY"), "(f) and never the key")
 
         let bare = makeStore([:])
         let silent = FakeHTTP()
         let noKey = await WorkforceEngine(store: bare, http: silent).run(bare.doc.coordinator!, input: "Hello", origin: "chat")
-        equal(noKey.error, "Add a OpenAI API key in Settings ▸ Model providers.", "no key fails before any request")
+        equal(noKey.error, "Add a OpenAI API key in Settings ▸ AI models.", "no key fails before any request")
         equal(silent.requests.count, 0, "and nothing is sent")
 
         bare.settings.consented = false
