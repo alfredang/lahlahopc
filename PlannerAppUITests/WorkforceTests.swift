@@ -1,6 +1,6 @@
 import XCTest
 
-/// The Workforce tab: building a team, the org chart, the three ways of giving work, and the
+/// The Workforce tab: building a team, the org chart on Home, the three ways of giving work, and the
 /// notice before anything is sent to a model provider. Runs on the in-memory demo store, so
 /// nothing is saved, synced or sent.
 final class WorkforceTests: XCTestCase {
@@ -25,20 +25,25 @@ final class WorkforceTests: XCTestCase {
         let starter = element(app, "workforce.starter")
         XCTAssertTrue(starter.waitForExistence(timeout: 10))
         starter.tap()
-        XCTAssertTrue(element(app, "workforce.mode").waitForExistence(timeout: 5))
+        // Home is the first area and carries the org chart.
+        XCTAssertTrue(element(app, "workforce.chart.You").waitForExistence(timeout: 5))
+        XCTAssertTrue(element(app, "workforce.chart.Atlas").exists)
+        XCTAssertEqual(element(app, "home.kpi.agents").label, "AI agents: 5")
 
         let areas = app.segmentedControls["workforce.areas"]
+        XCTAssertFalse(areas.buttons["Org chart"].exists)
+        areas.buttons["Work"].tap()
+        XCTAssertTrue(element(app, "workforce.mode").waitForExistence(timeout: 5))
         areas.buttons["Team"].tap()
         XCTAssertTrue(element(app, "workforce.member.Atlas").waitForExistence(timeout: 5))
         XCTAssertTrue(element(app, "workforce.member.Nova").exists)
-        XCTAssertTrue(element(app, "workforce.member.Quill").exists)
+        XCTAssertTrue(element(app, "workforce.member.Echo").exists)
         XCTAssertTrue(element(app, "workforce.member.You").exists)
         XCTAssertTrue(app.staticTexts["Coordinator"].exists)
 
-        areas.buttons["Org chart"].tap()
+        areas.buttons["Home"].tap()
         XCTAssertTrue(element(app, "workforce.chart.You").waitForExistence(timeout: 5))
-        XCTAssertTrue(element(app, "workforce.chart.Atlas").exists)
-        XCTAssertTrue(element(app, "workforce.chart.Quill").exists)
+        XCTAssertTrue(element(app, "workforce.chart.Echo").exists)
     }
 
     func testAddAgentAppearsInTheTeam() {
@@ -54,14 +59,14 @@ final class WorkforceTests: XCTestCase {
         role.tap()
         role.typeText("Analyst")
         // A new agent reports to the coordinator unless the admin picks someone else.
-        XCTAssertTrue(text(app, containing: "Atlas (Coordinator)").exists)
+        XCTAssertTrue(text(app, containing: "Atlas (Chief of Staff)").exists)
         element(app, "workforce.member.save").tap()
         XCTAssertTrue(element(app, "workforce.member.Scout").waitForExistence(timeout: 5))
         XCTAssertTrue(text(app, containing: "Analyst").exists)
     }
 
     func testKanbanCardGoesToTriage() {
-        let app = launch(["-workforceDemo"])
+        let app = launch(["-workforceDemo", "-workforceWork"])
         let mode = app.segmentedControls["workforce.mode"]
         XCTAssertTrue(mode.waitForExistence(timeout: 10))
         mode.buttons["Kanban"].tap()
@@ -76,7 +81,7 @@ final class WorkforceTests: XCTestCase {
     }
 
     func testHubTaskAsksForAgreementThenNeedsAKey() {
-        let app = launch()
+        let app = launch(["-workforceWork"])
         let starter = element(app, "workforce.starter")
         XCTAssertTrue(starter.waitForExistence(timeout: 10))
         starter.tap()
@@ -105,7 +110,7 @@ final class WorkforceTests: XCTestCase {
         XCTAssertTrue(text(app, containing: "approve the offer").waitForExistence(timeout: 5))
         // The steps the agent took are folded away until asked for.
         app.buttons["Steps (3)"].tap()
-        XCTAssertTrue(text(app, containing: "Asked Nova (Researcher)").waitForExistence(timeout: 5))
+        XCTAssertTrue(text(app, containing: "Asked Nova (Market Researcher)").waitForExistence(timeout: 5))
     }
 
     func testAboutLinksToPrivacyAndTerms() {

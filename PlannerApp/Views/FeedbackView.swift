@@ -2,6 +2,9 @@ import SwiftUI
 
 /// House-style feedback form: Title + Message → opens WhatsApp with the composed text.
 struct FeedbackView: View {
+    #if os(iOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
     private let whatsAppNumber = "6588666375"   // +65 8866 6375, country code, no "+"/spaces
 
     @Environment(\.openURL) private var openURL
@@ -66,6 +69,12 @@ struct FeedbackView: View {
                 .padding(22)
             }
             .navigationTitle("Feedback")
+            #if os(iOS)
+            // On the iPhone and iPad this page opens as a sheet from the More menu.
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+            }
+            #endif
         }
     }
 

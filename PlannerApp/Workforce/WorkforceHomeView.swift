@@ -2,12 +2,14 @@ import SwiftUI
 
 /// The Workforce area: give the team work, see the team and its org chart, read past runs, and
 /// set up connectors, skills and model providers. Shared by the iPhone, iPad and Mac apps.
+/// On the iPhone and iPad it is the app's home page and opens on Home, which holds the org chart.
 struct WorkforceHomeView: View {
     enum Area: String, CaseIterable, Identifiable {
-        case work, team, chart, runs, setup
+        case home, work, team, chart, runs, setup
         var id: String { rawValue }
         var title: String {
             switch self {
+            case .home: return "Home"
             case .work: return "Work"
             case .team: return "Team"
             case .chart: return "Org chart"
@@ -15,15 +17,28 @@ struct WorkforceHomeView: View {
             case .setup: return "Settings"
             }
         }
+
+        /// The areas in the picker. Home carries the org chart on the phone and iPad; the Mac keeps
+        /// Org chart as its own area.
+        static var shown: [Area] {
+            #if os(iOS)
+            [.home, .work, .team, .runs, .setup]
+            #else
+            [.work, .team, .chart, .runs, .setup]
+            #endif
+        }
     }
 
     @State private var workforce = Workforce.shared
     @State private var area: Area
 
     init() {
-        var start = Area.work
+        var start = Area.shown[0]
         #if DEBUG
-        for candidate in Area.allCases where CommandLine.arguments.contains("-workforce\(candidate.rawValue.capitalized)") { start = candidate }
+        for candidate in Area.allCases where CommandLine.arguments.contains("-workforce\(candidate.rawValue.capitalized)") {
+            // An area this device does not show opens the first one (the chart is on Home).
+            start = Area.shown.contains(candidate) ? candidate : Area.shown[0]
+        }
         #endif
         _area = State(initialValue: start)
     }
@@ -32,7 +47,7 @@ struct WorkforceHomeView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 Picker("Area", selection: $area) {
-                    ForEach(Area.allCases) { Text($0.title).tag($0) }
+                    ForEach(Area.shown) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -41,6 +56,12 @@ struct WorkforceHomeView: View {
                 .accessibilityIdentifier("workforce.areas")
                 Divider()
                 switch area {
+                case .home:
+                    #if os(iOS)
+                    WFHomeView(showTeam: { area = .team })
+                    #else
+                    WFWorkView()
+                    #endif
                 case .work: WFWorkView()
                 case .team: WFTeamView()
                 case .chart: WFOrgChartView()
@@ -51,6 +72,11 @@ struct WorkforceHomeView: View {
             .background(Theme.bg)
             .navigationTitle("Workforce")
             .navigationDestination(for: WFRunLink.self) { WFRunDetailView(runID: $0.id) }
+            #if os(iOS)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { AppMoreMenu() }
+            }
+            #endif
         }
         .environment(workforce)
     }
@@ -335,16 +361,34 @@ struct WFEmptyTeam: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Build your team", systemImage: "person.3.fill")
                 .font(.ll(.title3, .bold))
-            Text("A team is you plus AI agents, each with a role, instructions, a model, tools and a manager. Start with a small team and change it to fit your company.")
+            Text("A team is AI agents, with or without people, each with a role, a soul, instructions, a model, tools and a manager. Start with a company team (a chief of staff with strategy, market research, product and customer service) and change it to fit your company.")
                 .foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                workforce.store.createStarterTeam()
+                workforce.store.createStarterTeam(withOwner: true)
             } label: {
-                Label("Create a starter team", systemImage: "sparkles")
+                Label("People and AI agents", systemImage: "sparkles")
             }
             .llButton(prominent: true)
             .accessibilityIdentifier("workforce.starter")
+            Button {
+                workforce.store.createStarterTeam(withOwner: false)
+            } label: {
+                Label("AI agents only", systemImage: "cpu")
+            }
+            .llButton()
+            .accessibilityIdentifier("workforce.starter.ai")
+            Button {
+                workforce.loadSampleCompany()
+            } label: {
+                Label("Load a sample company", systemImage: "birthday.cake")
+            }
+            .llButton()
+            .accessibilityIdentifier("workforce.starter.sample")
+            Text("The sample is Sunrise Bakes, a home bakery: a team, a skill, a connector, a board and a few planner items to learn with. To start from scratch, add members yourself with Add agent and Add person.")
+                .font(.ll(.footnote))
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
@@ -395,50 +439,55 @@ struct WFCardEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Card") {
-                    TextField("Title", text: $card.title)
-                    TextField("What needs doing", text: $card.detail, axis: .vertical).lineLimit(2...10)
-                    Picker("Status", selection: $card.status) {
-                        ForEach(WFCardStatus.allCases) { Text($0.title).tag($0) }
-                    }
-                    Picker("Assigned to", selection: Binding(get: { card.assigneeId ?? "" }, set: { card.assigneeId = $0.isEmpty ? nil : $0 })) {
-                        Text("No one").tag("")
-                        ForEach(doc.members) { Text(WorkforceEngine.label($0)).tag($0.id) }
-                    }
-                }
-                if !card.result.isEmpty {
-                    Section("Result") {
-                        Text(card.result).textSelection(.enabled)
-                        if card.status == .review {
-                            Button {
-                                card.status = .done
-                                save()
-                            } label: { Label("Approve and mark done", systemImage: "checkmark.circle.fill") }
+                Group {
+                    Section("Card") {
+                        TextField("Title", text: $card.title)
+                        TextField("What needs doing", text: $card.detail, axis: .vertical).lineLimit(2...10)
+                        Picker("Status", selection: $card.status) {
+                            ForEach(WFCardStatus.allCases) { Text($0.title).tag($0) }
+                        }
+                        Picker("Assigned to", selection: Binding(get: { card.assigneeId ?? "" }, set: { card.assigneeId = $0.isEmpty ? nil : $0 })) {
+                            Text("No one").tag("")
+                            ForEach(doc.members) { Text(WorkforceEngine.label($0)).tag($0.id) }
                         }
                     }
-                }
-                Section("Comments") {
-                    ForEach(Array(card.comments.enumerated()), id: \.offset) { _, entry in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.by == "admin" ? "You" : (doc.member(entry.by)?.displayName ?? "Someone"))
-                                .font(.ll(.caption, .semibold))
-                                .foregroundStyle(Theme.secondaryText)
-                            Text(entry.text).textSelection(.enabled)
+                    if !card.result.isEmpty {
+                        Section("Result") {
+                            Text(card.result).textSelection(.enabled)
+                            if card.status == .review {
+                                Button {
+                                    card.status = .done
+                                    save()
+                                } label: { Label("Approve and mark done", systemImage: "checkmark.circle.fill") }
+                            }
                         }
                     }
-                    HStack {
-                        TextField("Add a comment", text: $comment, axis: .vertical)
-                        Button("Post") {
-                            card.comments.append(WFComment(text: comment.trimmingCharacters(in: .whitespacesAndNewlines)))
-                            comment = ""
+                    Section("Comments") {
+                        ForEach(Array(card.comments.enumerated()), id: \.offset) { _, entry in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.by == "admin" ? "You" : (doc.member(entry.by)?.displayName ?? "Someone"))
+                                    .font(.ll(.caption, .semibold))
+                                    .foregroundStyle(Theme.secondaryText)
+                                Text(entry.text).textSelection(.enabled)
+                            }
                         }
-                        .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        HStack {
+                            TextField("Add a comment", text: $comment, axis: .vertical)
+                            Button("Post") {
+                                card.comments.append(WFComment(text: comment.trimmingCharacters(in: .whitespacesAndNewlines)))
+                                comment = ""
+                            }
+                            .disabled(comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        }
+                    }
+                    Section {
+                        Button("Delete card", role: .destructive) { confirmingDelete = true }
                     }
                 }
-                Section {
-                    Button("Delete card", role: .destructive) { confirmingDelete = true }
-                }
+                .listRowBackground(Theme.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .formStyle(.grouped)
             .navigationTitle("Card \(card.id8)")
             .toolbar {

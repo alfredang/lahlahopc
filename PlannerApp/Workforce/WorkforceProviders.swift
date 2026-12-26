@@ -63,11 +63,33 @@ enum WFProvider: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Claude's models are listed; every other provider's are loaded from its own `/models`,
-    /// because their ids change faster than this app ships.
-    var builtInModels: [String] {
-        self == .anthropic ? ["claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5", "claude-fable-5-2"] : []
+    /// The one-tap model choices (spec section 11), default first. "Load models" and a typed id
+    /// stay for every provider; GLM, Kimi and OpenRouter have no built-in choices.
+    var modelChoices: [(id: String, label: String)] {
+        switch self {
+        case .anthropic:
+            return [("claude-opus-5-6", "Claude Opus 5.6"), ("claude-sonnet-5-6", "Claude Sonnet 5.6"),
+                    ("claude-haiku-5-5", "Claude Haiku 5.5"), ("claude-fable-5-2", "Claude Fable 5.2")]
+        case .openai:
+            return [("gpt-6.2-sol", "GPT-6.2 Sol"), ("gpt-6.3-astra", "GPT-6.3 Astra"),
+                    ("gpt-6.1-terra", "GPT-6.1 Terra"), ("gpt-6-luna", "GPT-6 Luna")]
+        case .deepseek:
+            return [("deepseek-flash", "DeepSeek V4.1 Flash (1214)"), ("deepseek-v4-pro", "DeepSeek V4 Pro")]
+        case .glm, .kimi, .openrouter:
+            return []
+        }
     }
+
+    var builtInModels: [String] { modelChoices.map(\.id) }
+
+    /// The model an agent has after its provider changes to this one: kept when this provider
+    /// lists it, else this provider's default, else empty.
+    func model(keeping current: String) -> String {
+        builtInModels.contains(current) ? current : (builtInModels.first ?? "")
+    }
+
+    /// "GPT-6.2 Sol" for a built-in choice, else the id as it is.
+    func modelLabel(_ id: String) -> String { modelChoices.first { $0.id == id }?.label ?? id }
 
     static let efforts = ["", "low", "medium", "high", "xhigh", "max"]
 

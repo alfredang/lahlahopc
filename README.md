@@ -26,7 +26,7 @@ Formerly LahLah OPC and Tertiary Planner. Your tasks, appointments and lists are
 
 | Platform | Get it | Source |
 |---|---|---|
-| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) | this repo (`PlannerApp/`) |
+| iPhone / iPad | [App Store](https://apps.apple.com/app/id6785397240) (version 4.0; 4.1 is not on the App Store yet) | this repo (`PlannerApp/`) |
 | Mac | [LahLah-OPC.dmg](https://github.com/alfredang/lahlahopc/releases/latest/download/LahLah-OPC.dmg): open it and drag the app onto **Applications** (signed and notarized, no App Store needed) | this repo (`PlannerAppMac/`) |
 | Windows | [LahLah-OPC-Setup.exe](https://github.com/alfredang/lahlahopc_windows/releases/latest/download/LahLah-OPC-Setup.exe) (unsigned: Windows SmartScreen asks you to confirm) | [lahlahopc_windows](https://github.com/alfredang/lahlahopc_windows) |
 | Android | [Google Play](https://play.google.com/store/apps/details?id=com.tertiaryinfotech.tertiaryplannerapp) | [lahlahopc_android](https://github.com/alfredang/lahlahopc_android) |
@@ -35,15 +35,57 @@ The iPhone, iPad and Mac apps share one private iCloud database. A team moves to
 Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read the same
 `workforce.json` ([format](docs/WORKFORCE-SPEC.md)).
 
+## Key features (Mac and Windows 4.1)
+
+- **Org chart**: add members, set who reports to whom and pick the coordinator.
+- **People and AI agents, or AI agents only**: start a company with you as the CEO at the top, or
+  with an AI Chief of Staff at the top.
+- **Projects and tasks**: to-dos, appointments and pages grouped by project, which agents can read
+  and add to.
+- **Schedules, webhooks and calendar**: run an agent every day, week or hour, or when another
+  system calls its webhook; see everything with a date on the calendar.
+- **Multi-agent orchestration**: Hub and Spoke, Kanban or A2A.
+- **Each agent has its own role, soul and memory**: a role and instructions, a soul (who the agent
+  is, imported from or exported to a `soul.md` file) and notes it saves with the `remember` tool
+  and reads on its next run.
+- **Model choices**: OpenAI GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.1 Terra and GPT-6 Luna; Claude
+  Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2; DeepSeek Flash (DeepSeek-V4.1-Flash-1214) and
+  V4 Pro. You use your own API key, kept in the Mac Keychain or encrypted on Windows.
+- **Skills and tools**: attach skills (instructions) and connectors (MCP servers) to an agent.
+- **About the business**: describe the company once and every agent reads it.
+
+### Start a company in five minutes
+
+1. Install the app (Mac DMG or Windows EXE above) and open **Team & Agents** (Mac) or
+   **Workforce** (Windows).
+2. Choose a start: **people and AI agents**, **AI agents only**, or **Load a sample company**
+   (Sunrise Bakes, a made-up home bakery with a team, a skill, a connector, a schedule and three
+   board cards). The sample is only offered while the team is empty, and it adds planner items
+   only when the planner is empty.
+3. In **Settings**, write a few lines about the business and add an API key for OpenAI, Claude or
+   DeepSeek.
+4. Add agents from a role template (Chief of Staff, Strategy, Market Research, Product
+   Development, Customer Service, Marketing, Sales, Finance), then edit each one's role, soul and
+   model.
+5. Give the coordinator a task, or add cards to the board.
+
 ![LahLah OPC — org chart, team and work on iPhone](docs/workforce.png)
 
 ![LahLah OPC for Mac — month calendar with appointments written into each day](screenshot.png)
 
 ## AI Workforce
 
+- 🏠 **Home page (iPhone and iPad)** — the app opens on **Workforce ▸ Home**: three numbers
+  (AI agents, projects, pending tasks; tap one to open it), your organisation chart, **Key
+  reminders** (overdue items, today's appointments, critical and high-priority to-dos and the
+  next seven days, worked out on your device) and **Key opportunities** (your team's latest
+  opportunity scan, with a button to ask the coordinator for a new one).
+- 🧭 **Four bottom tabs (iPhone and iPad)** — **Workforce**, **Projects**, **Tasks** and
+  **Schedule**. Archive, Settings, Feedback and About are in the ⋯ menu at the top of Workforce
+  and Projects.
 - 🧑‍🤝‍🧑 **Team of agents and people** — the **Workforce** tab (Team & Agents on Mac) lists your AI
-  agents and your people. A starter team (Atlas the coordinator, Nova the researcher, Quill the
-  writer) is there on first use.
+  agents and your people. On first use you choose how to start: people and AI agents, AI agents
+  only, or a sample company.
 - ⚙️ **Every agent is configurable** — name, role, system prompt (instructions), manager, tools,
   skills, model, schedules and webhooks, plus which built-in tools (planner, board) it may use.
 - 🌳 **Org chart you can edit** — see who reports to whom, tap a member to move them under
@@ -71,13 +113,21 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
   server in between.
 - ☁️ **One team everywhere** — the team syncs between iPhone, iPad and Mac through iCloud, and
   exports to a file for Windows and Android.
-- 📥 **Import your Claude Code agents (Mac)** — bring the agents in `~/.claude/agents` into the
-  team in one step.
+- 📥 **Your Claude Code agents, on your phone (Mac)** — the Mac adds its staff agents in
+  `~/.claude/agents` to the team and keeps a copy of each one's role, model, tools, skills and
+  instructions there, so the iPhone and iPad show the same org chart and each agent's
+  configuration. Other agent files are one step to import. If the Mac keeps an HR roster, its
+  people join the chart too (name, job title, department and manager only). Switch it off in
+  Team & Agents ▸ Settings.
 
 ## Planner, calendar and projects
 
-- 🗓️ **One Planner page, two tabs** — **To-Do** (All Tasks · Pinned Tasks) and **Appointment**
-  (Today · Upcoming) sit as top tabs on a single page, so a list never mixes the two kinds.
+- 📁 **Projects tab (iPhone and iPad)** — every project with its pending tasks and next date.
+  Tap a project for its to-dos, appointments and pages; add, rename or delete one from the tab.
+  A project is a list under **Projects**, so the Mac shows the same ones in its Projects section.
+- 🗓️ **One Tasks page, three tabs** — **Tasks** (All Tasks · Pinned Tasks), **Appointments**
+  (Today · Upcoming) and **Updates** sit as top tabs on a single page, so a list never mixes the
+  two kinds. The month calendar is the **Schedule** tab.
 - ⏭️ **Upcoming, by date** — everything with a date, broken down into **Today**, **Tomorrow**
   and each day after, with anything overdue gathered on top. On the Mac, **Appointments**
   groups by day the same way.
@@ -111,7 +161,7 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
   place and meeting link as a card to check — say *"add this to appointment"* (with the
   screenshot or after it) or tap **Add**. Follow-ups like *"make it 4pm"* change the draft; the
   classic form is one tap away. Added appointments go to your ticked calendars and the Mac.
-- 💬 **Capture bar** — a chatbot-style bar at the bottom of the Planner tab: type or dictate what
+- 💬 **Capture bar** — a chatbot-style bar at the bottom of the Tasks tab: type or dictate what
   you need and the assistant drafts a nicely worded entry and saves it instantly; the new row
   is the feedback, and the toolbar Undo takes it back.
 - 🍎 **Apple Intelligence on-device** — on iOS/macOS 26+ devices with the system model, the
@@ -190,7 +240,7 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
 - ☁️ **iCloud sync** — SwiftData + CloudKit mirrors your data to your private iCloud database
   across iPhone, iPad and Mac, with a live sync status, last-sync time and **Sync Now** in
   Settings, plus a refresh button on the iPhone Calendar and report pages and pull-to-refresh
-  on the Planner, Calendar and Updates tabs. The Calendar shows when the phone last synced, so stale data is easy to spot.
+  on the Tasks, Schedule and Updates pages. The Schedule tab shows when the phone last synced, so stale data is easy to spot.
 - 🖥 **macOS desktop edition** — a two-column Mac app that opens on the **Calendar**. The sidebar is grouped
   into sections: **Strategy** (Updates, Goals, Ideas), **Workforce** (Team & Agents, Human Workforce, Trainers,
   Agent Workforce, Agent Jobs, Hermes Agent), **Schedule** (Today, Appointments, Calendar),
@@ -236,7 +286,7 @@ Android as a file (**Workforce ▸ Settings ▸ Export**): all four apps read th
   hold personal details.
 - 📊 **Hermes Desktop (Mac)** — the sidebar button switches to the Hermes desktop app (sessions,
   bots and scheduled jobs).
-- 💬 **Feedback & About** — house-style tabs (WhatsApp feedback, developer info, version).
+- 💬 **Feedback & About** — WhatsApp feedback, developer info and version; in the ⋯ menu on iPhone and iPad.
 
 ## Tech Stack
 
@@ -303,9 +353,13 @@ PlannerApp/                             — iOS app + code shared with the Mac t
 │               WorkforceStore.swift    — load/save, iCloud key-value sync and merge, export
 │               WorkforceSchedule.swift — when a schedule is due
 │               WorkforcePlatform.swift — Keychain keys, planner tools, device settings
+│               WorkforceRoster.swift   — members mirrored from a Mac's Claude Code agents and
+│                                         HR roster (claudeProfile), merged into the team
 │               WorkforceHomeView, WorkforceTeamViews, WorkforceSetupViews — the Workforce UI
-└── Views/      MainTabView, TodoListView (Planner: To-Do | Appointment), CalendarView
-                (month grid + list), ArchiveView, AddItemView, ListsManagerView
+└── Views/      MainTabView (tabs: Workforce, Projects, Tasks, Schedule; More menu),
+                WorkforceHomeDashboard (Home: KPIs, org chart, key reminders, key opportunities),
+                ProjectsView, TodoListView (Tasks: Tasks | Appointments | Updates), CalendarView
+                (Schedule: month grid + list), ArchiveView, AddItemView, ListsManagerView
                 (+ ListDetailView), RemindersSettingsView (Settings), ItemRow,
                 FollowUpActionsView, UpdatesView,
                 VoiceCaptureView, AssistantChatView (not currently shown), FeedbackView,
@@ -316,6 +370,8 @@ PlannerAppMac/                          — macOS desktop edition (DMG)
 ├── App/        PlannerMacApp.swift     — @main, same schema + iCloud container
 ├── Services/   WorkforceMac.swift      — Claude Code runner, local webhook listener,
 │                                         import of Claude Code agents
+│               WorkforceRosterReader.swift — reads the staff agents and the HR roster for
+│                                         the team mirror
 │               HermesBridge.swift      — command bridge (file inbox/outbox) + JSON state
 │                                         snapshot + Hermes skill/AGENTS.md workspace
 │               WhatsAppReminders.swift — daily WhatsApp digests of appointments
@@ -348,8 +404,8 @@ PlannerAppMac/                          — macOS desktop edition (DMG)
                 LahLahVoiceLink.swift   — mic button: dictate to the agent with LahLah Voice
                 MacSettingsPane.swift   — owner, appearance, WhatsApp, agent safety
 
-PlannerAppUITests/                      — iOS UI tests (navigation, appointment edits, calendar swipe-to-delete,
-                                          Workforce team, org chart, Kanban, runs, About links)
+PlannerAppUITests/                      — iOS UI tests (tabs, Home, Projects, More menu, appointment edits,
+                                          calendar swipe-to-delete, Workforce team, org chart, Kanban, runs, About links)
 
 scripts/build-macos-dmg.sh              — Release build → signed, notarized DMG
 scripts/test-*.swift                    — standalone regression tests (capture-bar edits,

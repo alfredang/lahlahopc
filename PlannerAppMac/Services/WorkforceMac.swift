@@ -297,13 +297,48 @@ final class WorkforceMacSupport {
         let workforce = Workforce.shared
         workforce.engine.externalRunner = WFClaudeCodeRunner(store: workforce.store)
         workforce.engine.linkedPrompt = { member in
-            guard let name = member.extra["claudeAgent"]?.stringValue else { return nil }
+            guard let name = member.claudeAgent else { return nil }
             return AgentRoster.load()[name]?.instructions
         }
         watchListener()
+        watchRoster()
         #if DEBUG
         runSelfTestIfRequested()
         #endif
+    }
+
+    private static let seenKey = "workforce.mirrorSeen"
+    private var rosterLoop: Task<Void, Never>?
+
+    /// Keeps the team in step with this Mac's Claude Code agents and HR roster, so the iPhone and
+    /// iPad show the same org chart. Now, and every 15 minutes (the files change during the day).
+    private func watchRoster() {
+        rosterLoop?.cancel()
+        rosterLoop = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                self?.mirrorRoster()
+                try? await Task.sleep(for: .seconds(900))
+            }
+        }
+    }
+
+    /// Screenshot and test runs never read this Mac's real agents or staff, unless `-workforceMirror`
+    /// asks for it; then the result stays in memory and is not sent anywhere.
+    func mirrorRoster() {
+        let store = Workforce.shared.store
+        if Workforce.isDemo {
+            guard CommandLine.arguments.contains("-workforceMirror") else { return }
+            var seen = Set<String>()
+            store.mirror(WFRosterReader.read(), seen: &seen)
+            return
+        }
+        guard store.settings.mirrorsRoster else { return }
+        let roster = WFRosterReader.read(linked: Set(store.doc.members.compactMap(\.claudeAgent)))
+        guard !roster.isEmpty else { return }
+        var seen = Set(UserDefaults.standard.stringArray(forKey: WorkforceMacSupport.seenKey) ?? [])
+        let before = seen
+        store.mirror(roster, seen: &seen)
+        if seen != before { UserDefaults.standard.set(seen.sorted(), forKey: WorkforceMacSupport.seenKey) }
     }
 
     private func watchListener() {
@@ -411,7 +446,9 @@ struct WFClaudeAgentImportView: View {
             member.role = agent.title
             member.runner = "claude-code"
             member.model.model = (agent.model ?? "").hasPrefix("claude-") ? (agent.model ?? "") : ""
-            member.extra["claudeAgent"] = .string(agent.id)
+            member.claudeAgent = agent.id
+            // A copy of the file's instructions, tools and skills, so the iPhone and iPad can show them.
+            member.claudeProfile = WFRosterReader.entry(for: agent, manager: nil).profile
             ids[agent.id] = member.id
             added.append(member)
         }

@@ -57,63 +57,68 @@ struct ListsManagerView: View {
                     }
                 } else {
                     List {
-                        ForEach(ListHierarchy.rows(lists, collapsed: collapsedLists)) { row in
-                            // Tapping a folder opens it to reveal its to-dos & appointments.
-                            // Rename/pin/delete live in the context menu (long-press).
-                            NavigationLink {
-                                ListDetailView(list: row.list)
-                            } label: {
-                                HStack(spacing: 6) {
-                                    // Chevron only for lists that actually have sub-lists;
-                                    // tapping it collapses/expands without opening the folder.
-                                    if !(row.list.children ?? []).isEmpty {
-                                        let isCollapsed = collapsedLists.contains(row.list.id)
-                                        Button {
-                                            withAnimation(.easeInOut(duration: 0.15)) {
-                                                toggleCollapsed(row.list.id)
+                        Group {
+                            ForEach(ListHierarchy.rows(lists, collapsed: collapsedLists)) { row in
+                                // Tapping a folder opens it to reveal its to-dos & appointments.
+                                // Rename/pin/delete live in the context menu (long-press).
+                                NavigationLink {
+                                    ListDetailView(list: row.list)
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        // Chevron only for lists that actually have sub-lists;
+                                        // tapping it collapses/expands without opening the folder.
+                                        if !(row.list.children ?? []).isEmpty {
+                                            let isCollapsed = collapsedLists.contains(row.list.id)
+                                            Button {
+                                                withAnimation(.easeInOut(duration: 0.15)) {
+                                                    toggleCollapsed(row.list.id)
+                                                }
+                                            } label: {
+                                                Image(systemName: "chevron.right")
+                                                    .font(.system(size: 11, weight: .semibold))
+                                                    .foregroundStyle(Theme.secondaryText)
+                                                    .rotationEffect(.degrees(isCollapsed ? 0 : 90))
+                                                    .frame(width: 22, height: 30)
                                             }
-                                        } label: {
-                                            Image(systemName: "chevron.right")
-                                                .font(.system(size: 11, weight: .semibold))
-                                                .foregroundStyle(Theme.secondaryText)
-                                                .rotationEffect(.degrees(isCollapsed ? 0 : 90))
-                                                .frame(width: 22, height: 30)
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(isCollapsed
+                                                                ? "Expand \(row.list.name)"
+                                                                : "Collapse \(row.list.name)")
                                         }
-                                        .buttonStyle(.plain)
-                                        .accessibilityLabel(isCollapsed
-                                                            ? "Expand \(row.list.name)"
-                                                            : "Collapse \(row.list.name)")
+                                        Label(row.list.name, systemImage: "folder")
+                                        if row.list.isPinned {
+                                            Image(systemName: "pin.fill")
+                                                .font(.system(size: 10))
+                                                .foregroundStyle(.orange)
+                                                .accessibilityLabel("Pinned")
+                                        }
+                                        Spacer()
+                                        Text("\(row.list.subtreeActiveCount)")
+                                            .foregroundStyle(Theme.secondaryText)
+                                            .monospacedDigit()
                                     }
-                                    Label(row.list.name, systemImage: "folder")
-                                    if row.list.isPinned {
-                                        Image(systemName: "pin.fill")
-                                            .font(.system(size: 10))
-                                            .foregroundStyle(.orange)
-                                            .accessibilityLabel("Pinned")
+                                    .padding(.leading, CGFloat(row.depth) * 28)
+                                }
+                                .contextMenu {
+                                    Button(row.list.isPinned ? "Unpin" : "Pin to Top") {
+                                        withAnimation { row.list.isPinned.toggle() }
                                     }
-                                    Spacer()
-                                    Text("\(row.list.subtreeActiveCount)")
-                                        .foregroundStyle(Theme.secondaryText)
-                                        .monospacedDigit()
+                                    Button("New Sub-list…") {
+                                        newName = ""
+                                        newParent = row.list
+                                        showingNew = true
+                                    }
+                                    Button("Rename…") { beginRename(row.list) }
+                                    Button("Delete", role: .destructive) { context.delete(row.list) }
                                 }
-                                .padding(.leading, CGFloat(row.depth) * 28)
                             }
-                            .contextMenu {
-                                Button(row.list.isPinned ? "Unpin" : "Pin to Top") {
-                                    withAnimation { row.list.isPinned.toggle() }
-                                }
-                                Button("New Sub-list…") {
-                                    newName = ""
-                                    newParent = row.list
-                                    showingNew = true
-                                }
-                                Button("Rename…") { beginRename(row.list) }
-                                Button("Delete", role: .destructive) { context.delete(row.list) }
-                            }
+                            .onDelete(perform: delete)
+                            .onMove(perform: move)
                         }
-                        .onDelete(perform: delete)
-                        .onMove(perform: move)
+                        .listRowBackground(Theme.card)
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Theme.bg)
                 }
             }
             .navigationTitle("My Lists")
@@ -262,17 +267,22 @@ struct ListDetailView: View {
                 }
             } else {
                 List {
-                    ForEach(items) { item in
-                        ItemRow(item: item) {
-                            withAnimation { item.toggleDone() }
-                        } onEdit: {
-                            editingItem = item
+                    Group {
+                        ForEach(items) { item in
+                            ItemRow(item: item) {
+                                withAnimation { item.toggleDone() }
+                            } onEdit: {
+                                editingItem = item
+                            }
+                        }
+                        .onDelete { offsets in
+                            for index in offsets { context.delete(items[index]) }
                         }
                     }
-                    .onDelete { offsets in
-                        for index in offsets { context.delete(items[index]) }
-                    }
+                    .listRowBackground(Theme.card)
                 }
+                .scrollContentBackground(.hidden)
+                .background(Theme.bg)
             }
         }
         .navigationTitle(list.name)

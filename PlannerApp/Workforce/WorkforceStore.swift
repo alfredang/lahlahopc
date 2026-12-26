@@ -104,6 +104,7 @@ struct WFSyncState: Equatable {
             out.metaAt = remote.metaAt
             out.doc.companyName = remote.doc.companyName
             out.doc.mission = remote.doc.mission
+            out.doc.about = remote.doc.about
             out.doc.companyExtra = remote.doc.companyExtra
             out.doc.mode = remote.doc.mode
             out.doc.coordinatorId = remote.doc.coordinatorId
@@ -155,6 +156,8 @@ struct WFDeviceSettings: Equatable {
     var webhookPort = 8765
     /// Mac only: Claude Code agents may also use the shell and edit files.
     var claudeCodeFullAccess = false
+    /// Mac only: keep the team in step with this Mac's Claude Code agents and HR roster.
+    var mirrorsRoster = true
     var firstSeen: [String: Date] = [:]
 
     static var defaultRunsHere: Bool {
@@ -245,6 +248,7 @@ final class WorkforceStore {
         loaded.webhookListenerOn = stored["webhookListenerOn"] as? Bool ?? false
         loaded.webhookPort = stored["webhookPort"] as? Int ?? 8765
         loaded.claudeCodeFullAccess = stored["claudeCodeFullAccess"] as? Bool ?? false
+        loaded.mirrorsRoster = stored["mirrorsRoster"] as? Bool ?? true
         loaded.firstSeen = (stored["firstSeen"] as? [String: Date]) ?? [:]
         settings = loaded
     }
@@ -257,6 +261,7 @@ final class WorkforceStore {
             "webhookListenerOn": settings.webhookListenerOn,
             "webhookPort": settings.webhookPort,
             "claudeCodeFullAccess": settings.claudeCodeFullAccess,
+            "mirrorsRoster": settings.mirrorsRoster,
             "firstSeen": settings.firstSeen,
         ] as [String: Any], forKey: WorkforceStore.settingsKey)
     }
@@ -325,11 +330,29 @@ final class WorkforceStore {
 
     func setMeta(_ change: (inout WorkforceDoc) -> Void) { update(meta: true, change) }
 
-    func save(_ member: WFMember) throws {
+    /// Brings in the agents and people a Mac found outside this app (`WorkforceDoc.mirror`).
+    /// Returns whether the team changed.
+    @discardableResult
+    func mirror(_ roster: WFRoster, seen: inout Set<String>, now: Date = Date()) -> Bool {
+        var next = doc
+        let removed = next.mirror(roster, seen: &seen, now: now)
+        guard next != doc else { return false }
+        for id in removed { deleted[id] = now }
+        let meta = next.coordinatorId != doc.coordinatorId || next.companyName != doc.companyName
+        update(meta: meta) { $0 = next }
+        return true
+    }
+
+    /// `openedMemory` is the member's memory when its editor opened: with it, notes an agent saved
+    /// in the meantime are kept, and only the editor's own adds and deletes are applied.
+    func save(_ member: WFMember, openedMemory: [WFMemoryNote]? = nil) throws {
         if doc.wouldLoop(memberId: member.id, managerId: member.managerId) {
             throw WFStoreError.reportingLoop(member.displayName)
         }
         var member = member
+        if let openedMemory, let stored = doc.member(member.id) {
+            member.memory = WFMember.mergedMemory(stored: stored.memory, opened: openedMemory, edited: member.memory)
+        }
         member.updatedAt = Date()
         update { doc in
             if let index = doc.members.firstIndex(where: { $0.id == member.id }) { doc.members[index] = member }
@@ -410,6 +433,44 @@ final class WorkforceStore {
         update { $0.cards.removeAll { $0.id == id } }
     }
 
+    /// Loads the sample company (spec section 11). Refused, changing nothing, when the team has members.
+    @discardableResult
+    func loadSampleCompany(now: Date = Date()) -> Bool {
+        guard doc.members.isEmpty else { return false }
+        let sample = WorkforceDoc.sampleCompany(now: now)
+        update(meta: true) { doc in
+            doc.companyName = sample.companyName
+            doc.mission = sample.mission
+            doc.about = sample.about
+            doc.members = sample.members
+            doc.coordinatorId = sample.coordinatorId
+            doc.skills += sample.skills
+            doc.connectors += sample.connectors
+            doc.cards += sample.cards
+        }
+        return true
+    }
+
+    /// Adds one agent from a role template and returns it. Its name, soul and instructions are filled in.
+    @discardableResult
+    func add(_ template: WFRoleTemplate) -> WFMember {
+        var added = WFMember()
+        update { added = $0.add(template) }
+        return added
+    }
+
+    /// Saves a note to a member's memory (the `remember` tool). False when the note is empty or the member is gone.
+    @discardableResult
+    func remember(_ text: String, memberId: String, at date: Date = Date()) -> Bool {
+        var saved = false
+        update { doc in
+            guard let index = doc.members.firstIndex(where: { $0.id == memberId }) else { return }
+            saved = doc.members[index].remember(text, at: date)
+            if saved { doc.members[index].updatedAt = date }
+        }
+        return saved
+    }
+
     func markScheduleRan(memberId: String, scheduleId: String, at date: Date) {
         update { doc in
             guard let memberIndex = doc.members.firstIndex(where: { $0.id == memberId }),
@@ -442,9 +503,11 @@ final class WorkforceStore {
         update(meta: true) { $0 = stamped }
     }
 
-    func createStarterTeam() {
+    /// The company team of spec section 11, with a person at the top or agents only. Does nothing
+    /// when the team already has members.
+    func createStarterTeam(withOwner: Bool = true) {
         guard doc.members.isEmpty else { return }
-        let starter = WorkforceDoc.starter()
+        let starter = WorkforceDoc.companyTeam(withOwner: withOwner)
         update(meta: true) { doc in
             doc.members = starter.members
             doc.coordinatorId = starter.coordinatorId

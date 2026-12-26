@@ -4,7 +4,7 @@ import SwiftData
 /// Planner opens to daily briefs, with Tasks and Appointments one top tab away.
 struct TodoListView: View {
     private enum PlannerSection: String, CaseIterable, Identifiable {
-        case updates = "Updates", tasks = "Tasks", appointments = "Appointments"
+        case tasks = "Tasks", appointments = "Appointments", updates = "Updates"
         var id: String { rawValue }
         var symbol: String {
             switch self {
@@ -15,7 +15,8 @@ struct TodoListView: View {
         }
     }
 
-    @State private var section: PlannerSection = .updates
+    /// The tab is called Tasks, so it opens on the to-dos; Updates holds the briefs and logs.
+    @State private var section: PlannerSection = .tasks
     @State private var mode: PlannerKind = .task
 
     @Environment(\.modelContext) private var context
@@ -68,8 +69,8 @@ struct TodoListView: View {
             _section = State(initialValue: .appointments)
             _mode = State(initialValue: .appointment)
             _filter = State(initialValue: .category(.today))
-        } else if CommandLine.arguments.contains("-openTasks") {
-            _section = State(initialValue: .tasks)
+        } else if CommandLine.arguments.contains("-openUpdates") {
+            _section = State(initialValue: .updates)
         }
         #endif
     }
@@ -84,7 +85,7 @@ struct TodoListView: View {
 
     private var navigationTitle: String {
         if section != .updates, case .list = filter, let list = currentList { return list.name }
-        return "LahLah OPC"
+        return "Tasks"
     }
 
     /// Everything of this tab's kind (the tab never mixes to-dos and appointments).
@@ -369,24 +370,29 @@ struct TodoListView: View {
 
     private var itemList: some View {
         List {
-            if showsDaySections {
-                // Date order is the point here, so there's no drag-to-rearrange.
-                ForEach(DaySections.group(visibleItems)) { section in
-                    Section {
-                        ForEach(section.items) { row($0, showsGrip: false) }
-                            .onDelete { delete(section.items, at: $0) }
-                    } header: {
-                        Text(section.title)
-                            .foregroundStyle(section.day == nil ? Color.red : Color.secondary)
+            Group {
+                if showsDaySections {
+                    // Date order is the point here, so there's no drag-to-rearrange.
+                    ForEach(DaySections.group(visibleItems)) { section in
+                        Section {
+                            ForEach(section.items) { row($0, showsGrip: false) }
+                                .onDelete { delete(section.items, at: $0) }
+                        } header: {
+                            Text(section.title)
+                                .foregroundStyle(section.day == nil ? Color.red : Color.secondary)
+                        }
                     }
+                } else {
+                    let ordered = rows
+                    ForEach(ordered) { row($0) }
+                        .onDelete { delete(ordered, at: $0) }
+                        .onMove { moveItems(ordered, from: $0, to: $1) }
                 }
-            } else {
-                let ordered = rows
-                ForEach(ordered) { row($0) }
-                    .onDelete { delete(ordered, at: $0) }
-                    .onMove { moveItems(ordered, from: $0, to: $1) }
             }
+            .listRowBackground(Theme.card)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg)
         // Pull down to nudge iCloud: pushes pending changes up and re-checks the account.
         .refreshable { await CloudSyncStatus.shared.syncNow(context: context) }
     }

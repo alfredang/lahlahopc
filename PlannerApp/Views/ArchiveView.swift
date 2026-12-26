@@ -3,6 +3,9 @@ import SwiftData
 
 /// Completed items auto-archive here. Users can restore (uncheck) or delete them.
 struct ArchiveView: View {
+    #if os(iOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
     @Environment(\.modelContext) private var context
 
     @Query(
@@ -23,16 +26,27 @@ struct ArchiveView: View {
                     )
                 } else {
                     List {
-                        ForEach(archived) { item in
-                            ItemRow(item: item) {
-                                withAnimation { item.toggleDone() }   // unchecking restores to the active list
+                        Group {
+                            ForEach(archived) { item in
+                                ItemRow(item: item) {
+                                    withAnimation { item.toggleDone() }   // unchecking restores to the active list
+                                }
                             }
+                            .onDelete(perform: delete)
                         }
-                        .onDelete(perform: delete)
+                        .listRowBackground(Theme.card)
                     }
+                    .scrollContentBackground(.hidden)
+                    .background(Theme.bg)
                 }
             }
             .navigationTitle("Archive")
+            #if os(iOS)
+            // On the iPhone and iPad this page opens as a sheet from the More menu.
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+            }
+            #endif
             .toolbar {
                 if !archived.isEmpty {
                     ToolbarItem(placement: .primaryAction) {

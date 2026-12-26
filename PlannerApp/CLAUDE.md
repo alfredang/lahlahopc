@@ -19,7 +19,7 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   `AboutView`, `RemindersSettingsView`. Changes there must still build for macOS: keep
   UIKit-only code behind `#if os(iOS)` and check the Mac build too.
 - `MARKETING_VERSION` / `CURRENT_PROJECT_VERSION` live in `project.yml` `settings.base`
-  (currently 4.0 / 51). The Mac target overrides its own build number. iOS 3.0 actually shipped
+  (currently 4.0 / 52; build 51 is the one submitted to App Review on 24 Dec 2026). The Mac target overrides its own build number. iOS 3.0 actually shipped
   as build **2611121139** (the upload script's old timestamp default), so any further 3.0 upload
   needs a higher number; later versions went back to small numbers (3.1 = 49, 3.2 = 50, 4.0 = 51). The project's `upload_binary.sh` now defaults to
   the `project.yml` number.
@@ -50,10 +50,23 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   `SmartParser` (deterministic dates), `ReminderScheduler` + `TodayAlerts` (local
   notifications), `CalendarSync` (two-way EventKit sync with every ticked calendar, e.g. Google angchewhoe@ + angch@: each appointment is copied to all of them, events from any come into Planner; `CalendarAutoSync` runs it at launch, on `EKEventStoreChanged` and every 2 min; links by `calendarItemExternalIdentifier` in `calendarEventID` + a `Planner id:` line in each copy's notes + per-device `calendar.links`; per-device agreed-state in UserDefaults decides push vs pull; same-marker duplicate copies are removed; **classes are read-only**: `ClassEvent.isClass` (Models/ClassEvent.swift — mode tag, `WSQ - `, TGS code, Course Run ID, `Class:` line, TMS organiser) makes `write` refuse them, since classes, their events and Meets come only from AI-LMS-TMS / AI-MMS / Apps Script; keep it in step with `is_class` in Hermes `calendar-sync/dual_sync.py`), `CloudSyncStatus` (`syncNow`, last sync),
   `DuplicateAudit`, `ModelUndoSupport`, `SpeechRecognizer`, `WeekStart`.
-- UI (`Views/MainTabView.swift`): bottom tabs Planner, Workforce, Calendar, Archive, Settings,
-  Feedback, About (iPhone shows four and More). `TodoListView` (Planner) has top tabs **Updates | Tasks | Appointments**, opens on
-  Updates (`UpdatesView`), and shows the chatbot capture bar (type or dictate) on Tasks and
-  Appointments. `CalendarView` is month grid + list with a refresh button and pull-to-refresh
+- UI (`Views/MainTabView.swift`): exactly four bottom tabs, **Workforce | Projects | Tasks |
+  Schedule** (`AppNavigator.Tab`; Workforce is the home page). Archive, Settings, Feedback and
+  About are sheets opened from `AppMoreMenu` (the ⋯ button on Workforce and Projects;
+  `AppNavigator.more`), each with a Done button. On iOS the Workforce areas are **Home | Work |
+  Team | Runs | Settings** (`WorkforceHomeView.Area.shown`; the Mac keeps Work, Team, Org chart,
+  Runs, Settings). Home is `WFHomeView` (`Views/WorkforceHomeDashboard.swift`, iOS only): three
+  KPI tiles (enabled AI agents, projects, open to-dos; they open Team, Projects, Tasks), the org
+  chart (`WFOrgChartCard`), **Key reminders** (`KeyReminders.build`, on device, at most five
+  lines, the owner's own items only) and **Key opportunities** (the newest synced report whose
+  title contains "opportunit", up to 14 days old, and the latest run whose task starts with
+  `WFOpportunityScan.marker`; the button starts `WFOpportunityScan.task` on the coordinator after
+  the consent sheet). `ProjectsView` lists `ProjectCatalog.projects`: the leaf folders under the
+  top-level list named "Projects" (the Mac's `isProjectFolder` rule), so a project needs no
+  schema change; adding the first project creates that list. `TodoListView` (Tasks) has top tabs
+  **Tasks | Appointments | Updates**, opens on Tasks (Updates is `UpdatesView`), and shows the
+  chatbot capture bar (type or dictate) on Tasks and
+  Appointments. `CalendarView` (Schedule) is month grid + list with a refresh button and pull-to-refresh
   (`CloudSyncStatus.syncNow`); both modes are a `List`, so an appointment row swipes left to
   Delete (`context.delete`, calendar events untouched and not re-imported); Planner and Updates are `.refreshable` too.
   **+ on Appointments and on the Calendar opens `AppointmentChatView`** (iOS-only, not in the
@@ -84,8 +97,17 @@ CloudKit sync with the Mac edition; Mac notes are in `../PlannerAppMac/CLAUDE.md
   the same card or schedule.
 - Nothing is sent before the consent sheet is accepted. The settings area is titled "Settings"
   (enum case `.setup`); error hints say "… in Settings ▸ Model providers".
-- Tests: `scripts/test-workforce.swift` (run line at its top, 148 checks, no simulator) and
-  `PlannerAppUITests/WorkforceTests.swift`.
+- Mirrored members (`WorkforceRoster.swift`): a Mac adds its Claude Code staff agents and the
+  people in its HR roster to the team (reader and schedule in `../PlannerAppMac/CLAUDE.md`). An
+  agent keeps `claudeAgent` and a copy of its file in `claudeProfile` (instructions, summary,
+  model, tools, works-with, skills); a person keeps `hrSlug`, `department`, `employment`. These
+  live in `extra`, so they survive the team file. The member editor shows them read-only, and a
+  run uses the member's own instructions, else the agent file (Mac), else `claudeProfile.prompt`.
+  The phone never writes them. Org chart: reports without reports stack in a column from three
+  up and fold from eight up (`WFOrgNode`).
+- Tests: `scripts/test-workforce.swift` (run line at its top, 201 checks, no simulator),
+  `PlannerAppUITests/WorkforceTests.swift` and `HomeNavigationTests.swift` (tabs, Home, Projects,
+  More menu; it saves screenshots to `$SHOT_DIR` when run with `TEST_RUNNER_SHOT_DIR=<dir>`).
 - About has the Privacy Policy and Terms of Use links (company pages; never host app-specific ones).
 
 ## Build / run / test
@@ -101,11 +123,14 @@ xcodebuild test -project PlannerApp.xcodeproj -scheme PlannerApp \
   `scripts/test-appointment-extractor.swift` (the last runs the deterministic path unless the
   binary can reach Apple Intelligence).
 - DEBUG launch args: `-seedSampleData` (in-memory store, demo data, no permission prompts —
-  used by UI tests/screenshots), `-openPlanner`, `-openCalendar`, `-openSettings`,
-  `-openUpcoming`, `-openAppointments`, `-openTasks`, `-openWorkforce`, `-openAbout`,
-  `-dumpReminders`, `-dumpTodayAlerts`. With `-seedSampleData`: `-workforceDemo` seeds a demo team
-  (company, board cards, one finished run) and `-workforceWork|Team|Chart|Runs|Setup` opens that
-  Workforce area (store screenshots use these).
+  used by UI tests/screenshots), `-openProjects`, `-openTasks` (or `-openPlanner`),
+  `-openUpdates`, `-openUpcoming`, `-openAppointments`, `-openCalendar` (or `-openSchedule`),
+  and for the More sheets `-openSettings`, `-openAbout`, `-openArchive`, `-openFeedback`;
+  `-dumpReminders`, `-dumpTodayAlerts`. With no `-open…` argument the app opens on Workforce ▸
+  Home. With `-seedSampleData`: `-workforceDemo` seeds a demo team (company, board cards, a
+  finished run and a finished opportunity scan), `-workforceRosterDemo` a made-up team shaped like
+  one mirrored from a Mac (an owner, eleven people, five Claude Code agents with `claudeProfile`), and `-workforceHome|Work|Team|Runs|Setup` opens
+  that Workforce area (`-workforceChart` opens Home on iOS; store screenshots use these).
 - Device install (phone must be **unlocked**; get the id from `xcrun devicectl list devices`):
   ```bash
   xcodebuild -project PlannerApp.xcodeproj -scheme PlannerApp -configuration Debug \

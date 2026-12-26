@@ -90,15 +90,18 @@ struct CalendarView: View {
                     // One scrolling page, so pulling down anywhere syncs with iCloud. A List
                     // (not a ScrollView) so the day's appointments can be swiped to delete.
                     List {
-                        VStack(spacing: 0) {
-                            monthHeader
-                            monthGrid(days)
-                            Divider()
+                        Group {
+                            VStack(spacing: 0) {
+                                monthHeader
+                                monthGrid(days)
+                                Divider()
+                            }
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            dayAgenda(days[selectedDay] ?? [])
                         }
-                        .listRowInsets(EdgeInsets())
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        dayAgenda(days[selectedDay] ?? [])
+                        .listRowBackground(Theme.card)
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
@@ -111,7 +114,7 @@ struct CalendarView: View {
                 }
             }
             .background(Theme.bg)
-            .navigationTitle("Calendar")
+            .navigationTitle("Schedule")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -263,7 +266,7 @@ struct CalendarView: View {
                 Divider()
             }
         }
-        .background(Color(.systemBackground))
+        .background(Theme.card)
         // Swipe left/right to change month, like the system Calendar. Simultaneous, so a
         // vertical drag on the grid still scrolls the page (and pulls to refresh).
         .simultaneousGesture(
@@ -423,7 +426,7 @@ struct CalendarView: View {
                                bottomTrailingRadius: last ? 12 : 0,
                                topTrailingRadius: first ? 12 : 0,
                                style: .continuous)
-            .fill(Color(.secondarySystemGroupedBackground))
+            .fill(Theme.card)
             .padding(.horizontal, 16)
     }
 
@@ -466,26 +469,29 @@ struct CalendarView: View {
         let anchor = sortedDays.first { $0 >= today } ?? sortedDays.last
         return ScrollViewReader { proxy in
             List {
-                if sortedDays.isEmpty {
-                    Text("No appointments yet. Tap + to add one, or tell the assistant on the Planner tab.")
-                        .foregroundStyle(Theme.secondaryText)
-                }
-                ForEach(sortedDays, id: \.self) { day in
-                    Section {
-                        ForEach(days[day] ?? []) { row($0) }
-                    } header: {
-                        HStack {
-                            Text(DaySections.title(for: day))
-                            if let holiday = SingaporeHolidays.name(on: day) {
-                                Text(holiday).foregroundStyle(Theme.holidayText)
-                            }
-                            if day < today {
-                                Text("Past").foregroundStyle(Theme.faintText)
+                Group {
+                    if sortedDays.isEmpty {
+                        Text("No appointments yet. Tap + to add one, or tell the assistant on the Tasks tab.")
+                            .foregroundStyle(Theme.secondaryText)
+                    }
+                    ForEach(sortedDays, id: \.self) { day in
+                        Section {
+                            ForEach(days[day] ?? []) { row($0) }
+                        } header: {
+                            HStack {
+                                Text(DaySections.title(for: day))
+                                if let holiday = SingaporeHolidays.name(on: day) {
+                                    Text(holiday).foregroundStyle(Theme.holidayText)
+                                }
+                                if day < today {
+                                    Text("Past").foregroundStyle(Theme.faintText)
+                                }
                             }
                         }
+                        .id(day)
                     }
-                    .id(day)
                 }
+                .listRowBackground(Theme.card)
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)

@@ -2,6 +2,9 @@ import SwiftUI
 
 /// House-style About screen: app card, developer card with link, and version row.
 struct AboutView: View {
+    #if os(iOS)
+    @Environment(\.dismiss) private var dismiss
+    #endif
     private let developerURL = URL(string: "https://www.tertiaryinfotech.com")!
     private let privacyURL = URL(string: "https://www.tertiaryinfotech.com/privacy")!
     private let termsURL = URL(string: "https://www.tertiaryinfotech.com/terms")!
@@ -91,6 +94,12 @@ struct AboutView: View {
                 .padding(22)
             }
             .navigationTitle("About")
+            #if os(iOS)
+            // On the iPhone and iPad this page opens as a sheet from the More menu.
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+            }
+            #endif
         }
     }
 }

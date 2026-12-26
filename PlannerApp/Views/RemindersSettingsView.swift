@@ -50,121 +50,126 @@ struct RemindersSettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                HStack(spacing: 10) {
-                    Image(systemName: sync.isOn ? "checkmark.icloud.fill" : "icloud.slash")
-                        .foregroundStyle(sync.isOn ? Color.green : Color.orange)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(sync.label)
-                        if let last = sync.lastSyncDate {
-                            Text("Last synced \(last.formatted(date: .abbreviated, time: .shortened))")
-                                .font(.ll(.caption))
-                                .foregroundStyle(Theme.secondaryText)
-                        }
-                    }
-                }
-                Button(sync.isSyncing ? "Syncing…" : "Sync Now") { Task { await sync.syncNow(context: context) } }
-                    .disabled(sync.isSyncing)
-            } header: {
-                Text("iCloud")
-            } footer: {
-                // A failed sync event is the one thing worth surfacing over the status text.
-                Text(sync.lastSyncError.map { "Last sync problem: \($0)" } ?? sync.detail)
-                    .foregroundStyle(sync.lastSyncError == nil ? Color.secondary : Color.orange)
-            }
-
-            #if os(iOS)
-            appearanceSection
-            #endif
-
-            Section {
-                Picker("Week starts on", selection: $weekStartRaw) {
-                    ForEach(WeekStart.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-            } header: {
-                Text("Calendar")
-            }
-
-            Section {
-                Toggle("Morning summary", isOn: $summaryEnabled)
-                    .disabled(isBlockedBySystem)
-                if summaryEnabled {
-                    DatePicker("Time", selection: summaryTime, displayedComponents: .hourAndMinute)
-                        .disabled(isBlockedBySystem)
-                }
-                Picker("Alert before each", selection: $alertLeadRaw) {
-                    ForEach(TodayAlerts.Lead.allCases) { lead in
-                        Text(lead.title).tag(lead.rawValue)
-                    }
-                }
-                .disabled(isBlockedBySystem)
-            } header: {
-                Text("Today's Appointments")
-            } footer: {
-                Text("The morning summary lists the day's appointments; days without any stay quiet. Your own appointments (unassigned, or assigned to you) also alert you just before they start.")
-            }
-
-            Section {
-                Toggle("Remind me before", isOn: $isEnabled)
-                    .disabled(isBlockedBySystem)
-
-                if isEnabled {
-                    Picker("Alert me", selection: $leadTime) {
-                        ForEach(ReminderScheduler.LeadTime.allCases) { lead in
-                            Text(lead.title).tag(lead)
-                        }
-                    }
-                    .disabled(isBlockedBySystem)
-                }
-            } header: {
-                Text("Advance Reminders")
-            } footer: {
-                if isBlockedBySystem {
-                    Text("Notifications are turned off for LahLah OPC. Enable them in iOS Settings › Notifications › LahLah OPC to get advance alerts.")
-                } else {
-                    Text("Get a heads-up before anything with a date is due — appointments and dated to-dos alike.")
-                }
-            }
-
-            Section {
-                TextField("My name", text: $ownerName)
-                    #if os(iOS)
-                    .textInputAutocapitalization(.words)
-                    #endif
-            } header: {
-                Text("Me")
-            } footer: {
-                Text("Used by To-Do, Pinned and Today: they show only your own work — items assigned to this name, plus anything unassigned. Items assigned to someone else appear in their list instead.")
-            }
-
-            Section {
-                Button("Fix Assignees from Lists") {
-                    let items = (try? context.fetch(
-                        FetchDescriptor<PlannerItem>(
-                            predicate: #Predicate { !$0.isArchived }))) ?? []
-                    backfilled = AssigneeBackfill.apply(to: items)
-                }
-            } header: {
-                Text("Maintenance")
-            } footer: {
-                Text(backfilled.map { "Assigned \($0) item\($0 == 1 ? "" : "s") to their list owners." }
-                     ?? "Items captured inside someone's list before the assistant filled in “Assign to” have no assignee, so they never show up in that person's queue. This fills the blank ones from the list they're in; names you typed yourself are never overwritten.")
-            }
-
-            CalendarSyncSection()
-
-            if isBlockedBySystem {
+            Group {
                 Section {
-                    Button("Open Settings") {
-                        #if os(iOS)
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
+                    HStack(spacing: 10) {
+                        Image(systemName: sync.isOn ? "checkmark.icloud.fill" : "icloud.slash")
+                            .foregroundStyle(sync.isOn ? Color.green : Color.orange)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(sync.label)
+                            if let last = sync.lastSyncDate {
+                                Text("Last synced \(last.formatted(date: .abbreviated, time: .shortened))")
+                                    .font(.ll(.caption))
+                                    .foregroundStyle(Theme.secondaryText)
+                            }
                         }
+                    }
+                    Button(sync.isSyncing ? "Syncing…" : "Sync Now") { Task { await sync.syncNow(context: context) } }
+                        .disabled(sync.isSyncing)
+                } header: {
+                    Text("iCloud")
+                } footer: {
+                    // A failed sync event is the one thing worth surfacing over the status text.
+                    Text(sync.lastSyncError.map { "Last sync problem: \($0)" } ?? sync.detail)
+                        .foregroundStyle(sync.lastSyncError == nil ? Color.secondary : Color.orange)
+                }
+
+                #if os(iOS)
+                appearanceSection
+                #endif
+
+                Section {
+                    Picker("Week starts on", selection: $weekStartRaw) {
+                        ForEach(WeekStart.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                } header: {
+                    Text("Calendar")
+                }
+
+                Section {
+                    Toggle("Morning summary", isOn: $summaryEnabled)
+                        .disabled(isBlockedBySystem)
+                    if summaryEnabled {
+                        DatePicker("Time", selection: summaryTime, displayedComponents: .hourAndMinute)
+                            .disabled(isBlockedBySystem)
+                    }
+                    Picker("Alert before each", selection: $alertLeadRaw) {
+                        ForEach(TodayAlerts.Lead.allCases) { lead in
+                            Text(lead.title).tag(lead.rawValue)
+                        }
+                    }
+                    .disabled(isBlockedBySystem)
+                } header: {
+                    Text("Today's Appointments")
+                } footer: {
+                    Text("The morning summary lists the day's appointments; days without any stay quiet. Your own appointments (unassigned, or assigned to you) also alert you just before they start.")
+                }
+
+                Section {
+                    Toggle("Remind me before", isOn: $isEnabled)
+                        .disabled(isBlockedBySystem)
+
+                    if isEnabled {
+                        Picker("Alert me", selection: $leadTime) {
+                            ForEach(ReminderScheduler.LeadTime.allCases) { lead in
+                                Text(lead.title).tag(lead)
+                            }
+                        }
+                        .disabled(isBlockedBySystem)
+                    }
+                } header: {
+                    Text("Advance Reminders")
+                } footer: {
+                    if isBlockedBySystem {
+                        Text("Notifications are turned off for LahLah OPC. Enable them in iOS Settings › Notifications › LahLah OPC to get advance alerts.")
+                    } else {
+                        Text("Get a heads-up before anything with a date is due — appointments and dated to-dos alike.")
+                    }
+                }
+
+                Section {
+                    TextField("My name", text: $ownerName)
+                        #if os(iOS)
+                        .textInputAutocapitalization(.words)
                         #endif
+                } header: {
+                    Text("Me")
+                } footer: {
+                    Text("Used by To-Do, Pinned and Today: they show only your own work — items assigned to this name, plus anything unassigned. Items assigned to someone else appear in their list instead.")
+                }
+
+                Section {
+                    Button("Fix Assignees from Lists") {
+                        let items = (try? context.fetch(
+                            FetchDescriptor<PlannerItem>(
+                                predicate: #Predicate { !$0.isArchived }))) ?? []
+                        backfilled = AssigneeBackfill.apply(to: items)
+                    }
+                } header: {
+                    Text("Maintenance")
+                } footer: {
+                    Text(backfilled.map { "Assigned \($0) item\($0 == 1 ? "" : "s") to their list owners." }
+                         ?? "Items captured inside someone's list before the assistant filled in “Assign to” have no assignee, so they never show up in that person's queue. This fills the blank ones from the list they're in; names you typed yourself are never overwritten.")
+                }
+
+                CalendarSyncSection()
+
+                if isBlockedBySystem {
+                    Section {
+                        Button("Open Settings") {
+                            #if os(iOS)
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                            #endif
+                        }
                     }
                 }
             }
+            .listRowBackground(Theme.card)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg)
         .navigationTitle("Settings")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

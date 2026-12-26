@@ -75,39 +75,42 @@ struct UpdatesContentView: View {
             .padding(.horizontal, 16).padding(.vertical, 10)
             Divider()
             List {
-                if filtered.isEmpty {
-                    ContentUnavailableView {
-                        Label(scope == .morning ? "No morning brief yet" : scope == .updates ? "No updates yet" : "No logs",
-                              systemImage: "doc.richtext")
-                    } description: {
-                        Text(search.isEmpty
-                             ? "Reports published on your Mac appear here through iCloud."
-                             : "No reports match your search.")
-                    }
-                    .listRowBackground(Color.clear)
-                }
-                ForEach(days, id: \.0) { key, items in
-                    Section {
-                        if isExpanded(key) {
-                            ForEach(items) { report in
-                                NavigationLink { ReportPageView(report: report) } label: { row(report) }
-                            }
+                Group {
+                    if filtered.isEmpty {
+                        ContentUnavailableView {
+                            Label(scope == .morning ? "No morning brief yet" : scope == .updates ? "No updates yet" : "No logs",
+                                  systemImage: "doc.richtext")
+                        } description: {
+                            Text(search.isEmpty
+                                 ? "Reports published on your Mac appear here through iCloud."
+                                 : "No reports match your search.")
                         }
-                    } header: {
-                        Button {
-                            if toggledDays.contains(key) { toggledDays.remove(key) } else { toggledDays.insert(key) }
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: isExpanded(key) ? "chevron.down" : "chevron.right")
-                                    .font(.caption2.weight(.bold))
-                                Text(Self.label(key))
-                                Text("\(items.count)").foregroundStyle(Theme.faintText)
-                                Spacer()
+                        .listRowBackground(Color.clear)
+                    }
+                    ForEach(days, id: \.0) { key, items in
+                        Section {
+                            if isExpanded(key) {
+                                ForEach(items) { report in
+                                    NavigationLink { ReportPageView(report: report) } label: { row(report) }
+                                }
                             }
+                        } header: {
+                            Button {
+                                if toggledDays.contains(key) { toggledDays.remove(key) } else { toggledDays.insert(key) }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: isExpanded(key) ? "chevron.down" : "chevron.right")
+                                        .font(.caption2.weight(.bold))
+                                    Text(Self.label(key))
+                                    Text("\(items.count)").foregroundStyle(Theme.faintText)
+                                    Spacer()
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
+                .listRowBackground(Theme.card)
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)

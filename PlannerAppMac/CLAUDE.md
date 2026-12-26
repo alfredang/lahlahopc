@@ -66,7 +66,7 @@ the workspace `memory/` folder.
   use it, not `.font(.caption)`, in views the Mac compiles (it is the system font on iPhone).
   Buttons and switches: `llButton()`, `LLSegmented`. Icons: `swift scripts/icon/make_icon.swift`.
 - Bundle id `com.tertiaryinfotech.plannerapp` (same as iOS), team `GU9WTSTX9M`, macOS 14+.
-- Mac overrides `CURRENT_PROJECT_VERSION` (currently "72") separately from the iOS base value;
+- Mac overrides `CURRENT_PROJECT_VERSION` (currently "73") separately from the iOS base value;
   `MARKETING_VERSION` is shared.
 - SwiftTerm is pinned `exactVersion: 1.11.2` — 1.12+ needs the Xcode Metal toolchain. Don't bump.
 
@@ -121,6 +121,19 @@ the workspace `memory/` folder.
   per-run MCP endpoint on loopback for the agent's tools; read-only unless the agent has full
   access), `WFLoopbackServer` + incoming webhooks (`POST /hooks/<id>` on 127.0.0.1 with a Bearer
   secret → 202, anything else 404), and `WFClaudeAgentImportView` (import `~/.claude/agents`).
+  **Roster mirror** (`WorkforceMacSupport.mirrorRoster`, at start and every 15 min, switch
+  `mirrorsRoster` in Team & Agents ▸ Settings, default on): `Services/WorkforceRosterReader.swift` reads
+  the staff agents (`AgentRoster.staffIDs`, reporting lines from COMPANY.md) and the HR roster
+  `<workspace>/human-workforce.json`, and the shared `WorkforceDoc.mirror`
+  (`../PlannerApp/Workforce/WorkforceRoster.swift`) adds them to the team, which iCloud carries to the
+  iPhone and iPad. This is the one place staff data leaves the Mac: only name, job title, department,
+  kind of employment and manager, into the owner's own iCloud key-value store. Agents carry a copy of
+  their file (`claudeProfile`: instructions, tools, skills, model) so other devices can show it. What
+  was added is remembered in UserDefaults `workforce.mirrorSeen`, so a removed member stays removed.
+  Never runs on demo data, except `-seedSampleData -workforceMirror` (DEBUG), which mirrors the real
+  roster into the in-memory team for a look and sends nothing. A summary with no names:
+  compile `AgentRoster.swift` + `WorkforceRosterReader.swift` with the shared Workforce files and a
+  `HermesBridge.workspaceURL` stub.
 - `Services/HermesBridge.swift` — agent ⇄ SwiftData bridge in the workspace
   `~/Library/Application Support/Planner/Hermes/`: `planner-state.json` snapshot (rewritten
   on every data change), `AGENTS.md` (+ `CLAUDE.md` = `@AGENTS.md`), `planner-log.txt`,

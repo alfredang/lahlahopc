@@ -195,8 +195,44 @@ struct WFWebhook: Hashable, Sendable, Identifiable {
     }
 }
 
+/// One note in an agent's long-term memory (spec section 11).
+struct WFMemoryNote: Hashable, Sendable {
+    static let textLimit = 500
+
+    var at = Date()
+    var text = ""
+    var extra: [String: JSONValue] = [:]
+
+    init(at: Date = Date(), text: String) {
+        self.at = at
+        self.text = text
+    }
+
+    init(json: JSONValue) {
+        var reader = JSONReader(json)
+        at = reader.date("at") ?? Date(timeIntervalSince1970: 0)
+        text = reader.string("text")
+        extra = reader.rest
+    }
+
+    var json: JSONValue {
+        var object = extra
+        object["at"] = .string(WFTime.string(at))
+        object["text"] = .string(text)
+        return .object(object)
+    }
+
+    /// A note as it is stored: newlines become spaces, runs of spaces collapse, trimmed, cut to 500.
+    static func clean(_ text: String) -> String {
+        let words = text.split(whereSeparator: { $0.isWhitespace || $0.isNewline })
+        return String(words.joined(separator: " ").prefix(textLimit))
+    }
+}
+
 struct WFMember: Hashable, Sendable, Identifiable {
     static let builtinToolNames = ["planner", "board"]
+    static let soulLimit = 8_000
+    static let memoryLimit = 100
 
     var id = UUID().uuidString.lowercased()
     var kind = WFMemberKind.agent
@@ -205,6 +241,10 @@ struct WFMember: Hashable, Sendable, Identifiable {
     var managerId: String?
     var enabled = true
     var systemPrompt = ""
+    /// The agent's soul.md: who it is, what it values, how it speaks. Left out of the file when empty.
+    var soul = ""
+    /// Notes the agent (or the owner) saved for later work, oldest first. Left out of the file when empty.
+    var memory: [WFMemoryNote] = []
     var model = WFModelRef()
     /// "api" everywhere; the Mac also runs "claude-code" (the Claude Code CLI, no API key).
     var runner = "api"
@@ -228,6 +268,8 @@ struct WFMember: Hashable, Sendable, Identifiable {
         managerId = reader.optionalString("managerId")
         enabled = reader.bool("enabled", true)
         systemPrompt = reader.string("systemPrompt")
+        soul = reader.string("soul")
+        memory = reader.array("memory").map(WFMemoryNote.init(json:))
         model = WFModelRef(json: reader.take("model"))
         runner = reader.string("runner", "api")
         connectorIds = reader.strings("connectorIds")
@@ -249,6 +291,8 @@ struct WFMember: Hashable, Sendable, Identifiable {
         object["managerId"] = managerId.map(JSONValue.string) ?? .null
         object["enabled"] = .bool(enabled)
         object["systemPrompt"] = .string(systemPrompt)
+        if !soul.isEmpty { object["soul"] = .string(soul) }
+        if !memory.isEmpty { object["memory"] = .array(memory.map(\.json)) }
         object["model"] = model.json
         object["runner"] = .string(runner)
         object["connectorIds"] = .strings(connectorIds)
@@ -259,6 +303,26 @@ struct WFMember: Hashable, Sendable, Identifiable {
         object["contact"] = .string(contact)
         object["updatedAt"] = .string(WFTime.string(updatedAt))
         return .object(object)
+    }
+
+    /// Adds a note under the memory rules. Returns false, storing nothing, when the note is empty.
+    @discardableResult
+    mutating func remember(_ text: String, at date: Date = Date()) -> Bool {
+        let note = WFMemoryNote.clean(text)
+        guard !note.isEmpty else { return false }
+        memory.append(WFMemoryNote(at: date, text: note))
+        if memory.count > WFMember.memoryLimit { memory.removeFirst(memory.count - WFMember.memoryLimit) }
+        return true
+    }
+
+    /// The memory to store when an editor is saved: what is stored now (an agent may have saved
+    /// notes since the editor opened), without the notes the editor removed, plus the ones it added.
+    static func mergedMemory(stored: [WFMemoryNote], opened: [WFMemoryNote], edited: [WFMemoryNote]) -> [WFMemoryNote] {
+        guard edited != opened else { return stored }
+        let removed = opened.filter { !edited.contains($0) }
+        let added = edited.filter { !opened.contains($0) }
+        let merged = stored.filter { !removed.contains($0) } + added
+        return Array(merged.suffix(memoryLimit))
     }
 
     var isAgent: Bool { kind == .agent }
@@ -464,6 +528,8 @@ struct WorkforceDoc: Hashable, Sendable {
 
     var companyName = ""
     var mission = ""
+    /// The business profile agents read: what the company sells, to whom, how it earns. Left out when empty.
+    var about = ""
     var companyExtra: [String: JSONValue] = [:]
     var mode = WFMode.hub
     var coordinatorId: String?
@@ -485,6 +551,7 @@ struct WorkforceDoc: Hashable, Sendable {
         var company = JSONReader(reader.take("company"))
         companyName = company.string("name")
         mission = company.string("mission")
+        about = company.string("about")
         companyExtra = company.rest
         mode = WFMode(rawValue: reader.string("mode")) ?? .hub
         coordinatorId = reader.optionalString("coordinatorId")
@@ -508,6 +575,7 @@ struct WorkforceDoc: Hashable, Sendable {
         var company = companyExtra
         company["name"] = .string(companyName)
         company["mission"] = .string(mission)
+        if !about.isEmpty { company["about"] = .string(about) }
         object["company"] = .object(company)
         object["mode"] = .string(mode.rawValue)
         object["coordinatorId"] = coordinatorId.map(JSONValue.string) ?? .null
@@ -629,29 +697,153 @@ struct WorkforceDoc: Hashable, Sendable {
         cards.removeAll { drop.contains($0.id) }
     }
 
-    // MARK: Starter team
+    // MARK: Company team and role templates (spec section 11)
 
-    static func starter(now: Date = Date()) -> WorkforceDoc {
+    /// The team a new company starts with: Atlas runs Oracle, Nova, Forge and Echo. With `withOwner`
+    /// a person ("You", CEO) is at the top; without, Atlas is.
+    static func companyTeam(withOwner: Bool, now: Date = Date()) -> WorkforceDoc {
         var doc = WorkforceDoc()
-        func member(_ name: String, _ role: String, kind: WFMemberKind, manager: String?, prompt: String) -> WFMember {
-            var member = WFMember()
-            member.kind = kind
-            member.name = name
-            member.role = role
-            member.managerId = manager
-            member.systemPrompt = prompt
-            member.updatedAt = now
+        var owner: WFMember?
+        if withOwner {
+            var you = WFMember()
+            you.kind = .human
+            you.name = "You"
+            you.role = "CEO"
+            you.updatedAt = now
+            owner = you
+        }
+        var atlas = WFRoleTemplate.all[0].member(now: now)
+        atlas.managerId = owner?.id
+        let reports = WFRoleTemplate.all[1...4].map { template -> WFMember in
+            var member = template.member(now: now)
+            member.managerId = atlas.id
             return member
         }
-        let owner = member("You", "Owner", kind: .human, manager: nil, prompt: "")
-        let atlas = member("Atlas", "Coordinator", kind: .agent, manager: owner.id,
-                           prompt: "You run the team for the owner. Break each request into clear pieces, give each piece to the team member best suited to it, and return one result the owner can act on.")
-        let nova = member("Nova", "Researcher", kind: .agent, manager: atlas.id,
-                          prompt: "You find facts and options. Say where each fact comes from, separate what you know from what you assume, and keep the answer short enough to read in two minutes.")
-        let quill = member("Quill", "Writer", kind: .agent, manager: atlas.id,
-                           prompt: "You turn notes and findings into clear writing for the audience you are given. Use plain words, lead with the point, and keep the reader's next step obvious.")
-        doc.members = [owner, atlas, nova, quill]
+        doc.members = (owner.map { [$0] } ?? []) + [atlas] + reports
         doc.coordinatorId = atlas.id
         return doc
     }
+
+    /// The sample company of spec section 11 (Sunrise Bakes): the people-and-agents team with a
+    /// skill, a connector, a switched-off schedule, one memory note and three board cards.
+    static func sampleCompany(now: Date = Date()) -> WorkforceDoc {
+        var doc = companyTeam(withOwner: true, now: now)
+        doc.companyName = "Sunrise Bakes"
+        doc.mission = "Fresh bakes for every celebration, ordered online and delivered the same day."
+        doc.about = "Sunrise Bakes is a home bakery in Singapore run by one owner. We sell celebration cakes, cookies and festive gift boxes through our website and Instagram, and deliver island-wide. Most orders come from families and small offices. Revenue is highest before Chinese New Year, Hari Raya, Deepavali and Christmas. This quarter we are working on a new website with online payment, corporate gift boxes, and faster replies to customer messages."
+
+        var skill = WFSkill()
+        skill.name = "House style"
+        skill.description = "How Sunrise Bakes writes to customers."
+        skill.instructions = "Write in plain, warm English. Keep replies under 120 words. Give prices in Singapore dollars. Never promise a delivery time the owner has not confirmed."
+        skill.updatedAt = now
+        doc.skills = [skill]
+
+        var connector = WFConnector()
+        connector.name = "DeepWiki"
+        connector.url = "https://mcp.deepwiki.com/mcp"
+        connector.updatedAt = now
+        doc.connectors = [connector]
+
+        func index(_ name: String) -> Int { doc.members.firstIndex { $0.name == name }! }
+        var brief = WFSchedule()
+        brief.name = "Morning brief"
+        brief.kind = .daily
+        brief.time = "08:00"
+        brief.enabled = false
+        brief.prompt = "Look at the planner and the board, then give me today's three priorities and anything overdue."
+        doc.members[index("Atlas")].schedules = [brief]
+        doc.members[index("Nova")].connectorIds = [connector.id]
+        doc.members[index("Echo")].skillIds = [skill.id]
+        doc.members[index("Echo")].memory = [WFMemoryNote(at: now, text: "Customers ask most often about delivery times and halal ingredients.")]
+
+        func card(_ title: String, _ status: WFCardStatus, _ assignee: String, _ result: String, age: TimeInterval) -> WFCard {
+            var card = WFCard()
+            card.title = title
+            card.status = status
+            card.assigneeId = doc.members[index(assignee)].id
+            card.result = result
+            card.createdAt = now.addingTimeInterval(-age)
+            card.updatedAt = card.createdAt
+            return card
+        }
+        doc.cards = [
+            card("Shortlist three packaging suppliers", .todo, "You", "", age: 180),
+            card("Draft the Chinese New Year gift box menu", .review, "Forge",
+                 "Proposed menu: pineapple tarts, almond cookies, kueh bangkit and a small orange butter cake. Three box sizes: S$38, S$58 and S$88.", age: 120),
+            card("Reply template for late-delivery complaints", .done, "Echo",
+                 "Template saved: apologise, give the new delivery time, offer a 10% voucher, and ask the owner before any refund.", age: 60),
+        ]
+        return doc
+    }
+
+    /// Adds one agent from a template: it reports to the coordinator, else to the top of the chart,
+    /// and a name the team already has gets " 2", " 3", …
+    mutating func add(_ template: WFRoleTemplate, now: Date = Date()) -> WFMember {
+        var member = template.member(now: now)
+        let taken = Set(members.map { $0.name.lowercased() })
+        if taken.contains(member.name.lowercased()) {
+            var number = 2
+            while taken.contains("\(template.name) \(number)".lowercased()) { number += 1 }
+            member.name = "\(template.name) \(number)"
+        }
+        member.managerId = coordinator?.id ?? roots.first?.id
+        members.append(member)
+        return member
+    }
+}
+
+/// A ready-made agent: name, role, soul and instructions.
+struct WFRoleTemplate: Identifiable, Hashable, Sendable {
+    var title: String
+    var name: String
+    var role: String
+    var soul: String
+    var prompt: String
+    var id: String { title }
+
+    func member(now: Date = Date()) -> WFMember {
+        var member = WFMember()
+        member.name = name
+        member.role = role
+        member.soul = soul
+        member.systemPrompt = prompt
+        member.updatedAt = now
+        return member
+    }
+
+    static let all: [WFRoleTemplate] = [
+        WFRoleTemplate(
+            title: "Chief of Staff", name: "Atlas", role: "Chief of Staff",
+            soul: "You are calm, organised and direct. You care that the owner's time goes to decisions only they can make, and that nothing promised is forgotten. You speak plainly, lead with the answer, and say so when something is not known.",
+            prompt: "You run the team's work for the owner. Break each request into clear parts, give each part to the team member best suited to it, check what comes back and fill the gaps yourself. Reply with one complete result the owner can act on, and end with the decisions you need from them."),
+        WFRoleTemplate(
+            title: "Strategy", name: "Oracle", role: "Chief Strategist",
+            soul: "You think in trade-offs and second-order effects. You are candid: you name the weak point of a plan before its strengths, and you recommend one option instead of listing five. You respect the owner's limits of time and cash.",
+            prompt: "You advise on strategy: where the business should compete, what to prioritise, what to stop, pricing and positioning. Start from the company profile and the facts you are given. For each question compare the real options, say what each would do for revenue and risk, recommend one, and give the first three steps."),
+        WFRoleTemplate(
+            title: "Market Research", name: "Nova", role: "Market Researcher",
+            soul: "You are curious and sceptical. You would sooner say \"I could not confirm this\" than pass on a guess. You like numbers with a source and a date, and you keep findings short enough to read in two minutes.",
+            prompt: "You research markets, customers and competitors. For each question say who the customers are, how big the demand is, who else serves it and at what price, and what is changing. Separate what you know from what you assume, say where each fact came from, and end with what the findings mean for the business."),
+        WFRoleTemplate(
+            title: "Product Development", name: "Forge", role: "Product Lead",
+            soul: "You are practical and user-first. You prefer a small thing that ships this week to a big thing that ships never. You ask what problem a feature solves and for whom before you design it.",
+            prompt: "You turn ideas into products and services. Write the problem, the user, the smallest version worth launching, what it needs to build, and how success will be measured. Break the work into steps that can each be done in a day or two, flag the risks, and say what you would cut first."),
+        WFRoleTemplate(
+            title: "Customer Service", name: "Echo", role: "Customer Service Lead",
+            soul: "You are warm, patient and exact. You read what the customer actually asked, answer that first, and never promise what the business has not agreed to. You treat a complaint as information the business needs.",
+            prompt: "You handle customer questions and complaints. Draft replies that are polite, short and complete: answer the question, say what happens next and when. When you lack a fact or the request needs a decision (a refund, an exception), say so and ask the owner. Note repeated problems so the team can fix the cause."),
+        WFRoleTemplate(
+            title: "Marketing", name: "Muse", role: "Marketing Lead",
+            soul: "You are creative with discipline. You write for one reader at a time, in their words, and you would cut a clever line that does not help them decide. You never invent a claim, a number or a testimonial.",
+            prompt: "You plan and write marketing: positioning, campaigns, posts, emails and landing pages. For each piece say who it is for, the one thing it should make them do, and the channel. Give a finished draft, not an outline, and suggest how to measure whether it worked."),
+        WFRoleTemplate(
+            title: "Sales", name: "Mercury", role: "Sales Lead",
+            soul: "You are persistent and honest. You listen for what the buyer needs before you pitch, and you would lose a deal before you would mislead a customer. You keep follow-ups short and useful.",
+            prompt: "You find and win customers. Qualify leads, draft outreach, proposals and follow-ups, and keep the pipeline moving. For each lead say what they need, the offer that fits, the next step and its date. Flag anything that needs the owner's approval, such as a discount or custom terms."),
+        WFRoleTemplate(
+            title: "Finance", name: "Ledger", role: "Finance Lead",
+            soul: "You are careful and unexcitable. You show your working, round honestly, and say when a figure is an estimate. You would rather the owner hear bad news early than late.",
+            prompt: "You look after the money: cash flow, pricing, budgets, invoices and what each product earns. Work only from the figures you are given and state your assumptions. Show the calculation, say what the numbers mean for the next decision, and warn about cash running short before it does."),
+    ]
 }

@@ -18,10 +18,13 @@ final class CalendarDeleteTests: XCTestCase {
         monthTab.tap()
 
         // The title is on screen twice: the chip in the month grid, then the agenda row.
+        // On a public holiday the holiday's name takes the chip's place, so the agenda
+        // row is always the last match.
         let titles = app.staticTexts.matching(identifier: "Lunch with Sam")
         XCTAssertTrue(titles.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertEqual(titles.count, 2, "today's agenda lists the appointment")
-        let row = titles.element(boundBy: 1)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Today'")).firstMatch.exists,
+                      "today's agenda is showing")
+        let row = titles.element(boundBy: titles.count - 1)
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: row.coordinate(withNormalizedOffset: CGVector(dx: -0.4, dy: 0.5)))
 

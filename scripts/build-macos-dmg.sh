@@ -3,7 +3,8 @@
 #
 #   ./scripts/build-macos-dmg.sh
 #
-# Output: dist/LahLah OPC-<version>.dmg  (volume contains LahLah OPC.app + an /Applications alias)
+# Output: dist/LahLah OPC-<version>.dmg  (volume contains LahLah OPC.app + an /Applications alias).
+# The app is universal: Apple silicon and Intel Macs.
 #
 # Signing & notarization:
 #   * With a "Developer ID Application" identity in the keychain, the app is manually signed
@@ -78,6 +79,7 @@ if ! xcodebuild -project PlannerApp.xcodeproj \
                 -derivedDataPath "${BUILD_DIR}" \
                 "${PROVISION_ARGS[@]}" \
                 "${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"}" \
+                ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
                 build > "${BUILD_LOG}" 2>&1; then
   echo "ERROR: build failed — last lines of ${BUILD_LOG}:"
   tail -25 "${BUILD_LOG}"

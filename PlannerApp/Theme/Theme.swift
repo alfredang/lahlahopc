@@ -25,8 +25,8 @@ enum Theme {
 
     /// Secondary and quietest text. The system's `.secondary` and `.tertiary` greys wash out;
     /// these stay at 5.5:1 or better on the app's surfaces.
-    static let secondaryText = dynamic(0x45454D, 0xC9C9D1)
-    static let faintText = dynamic(0x63636C, 0xA6A6B0)
+    static let secondaryText = dynamic(0x4A4841, 0xCFCBC1)
+    static let faintText = dynamic(0x65635B, 0xB3AFA5)
 
     /// A colour with its own light and dark value (0xRRGGBB).
     static func dynamic(_ light: Int, _ dark: Int, lightAlpha: CGFloat = 1, darkAlpha: CGFloat = 1) -> Color {

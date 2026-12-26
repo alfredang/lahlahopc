@@ -1,5 +1,27 @@
 # Changelog
 
+## [4.1] — 2026-12-26
+
+- Tell your agents about the business: a new **About the business** field in Workforce ▸ Settings, beside the company name and mission. Every agent reads it before it works
+- Each agent has a **soul**: its character, values and voice, kept as its soul.md. On Mac you can import and export the file
+- Each agent has a **memory**: it saves short notes with a new remember tool and reads them at the start of every later task. You can add, delete and clear notes in the agent's page
+- One-tap model choices: Claude Opus 5.6, Sonnet 5.6, Haiku 5.5 and Fable 5.2; GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra and GPT-6 Luna; DeepSeek V4.1 Flash (1214) and DeepSeek V4 Pro. You can still load a provider's full list or type a model id
+- **Add from a template** in Team: Chief of Staff, Strategy, Market Research, Product Development, Customer Service, Marketing, Sales and Finance, each with its soul and instructions written
+- **Load a sample company** to learn with: Sunrise Bakes, a home bakery, with its team, a skill, a connector, a board and, when your planner is empty, two projects with to-dos and an appointment. Or start from scratch and add members yourself
+- Notes an agent saves while its page is open are kept when you save the page
+- A new team starts as a company: Atlas (Chief of Staff) with Oracle (strategy), Nova (market research), Forge (product) and Echo (customer service). Choose **People and AI agents** (you as CEO at the top) or **AI agents only**
+- Warm paper background and dark ink in light and dark, matching the other LahLah apps
+- iPhone and iPad: four bottom tabs, **Workforce**, **Projects**, **Tasks** and **Schedule**. Planner is now Tasks and Calendar is now Schedule
+- The app opens on a new Home page: your organisation chart and three numbers (AI agents, projects, pending tasks). Tap a number to open it
+- Key reminders on Home: overdue items, today's appointments, critical and high-priority to-dos and the next seven days, worked out on your device
+- Key opportunities on Home: your team's latest opportunity scan, and a button to ask your coordinator for a new one
+- New Projects tab: every project with its pending tasks and next date. Add, rename or delete a project there
+- Tasks opens on your to-dos; Appointments and Updates are the tabs beside it
+- Archive, Settings, Feedback and About moved to the menu at the top of Workforce and Projects
+- Your real team on every device: the Mac now adds its Claude Code staff agents and the people in its HR roster to the team, and iCloud brings them to your iPhone and iPad. Turn it off in Team & Agents ▸ Settings on the Mac
+- Each agent's page shows its configuration: role, model, tools, skills and its full instructions, including agents that live in a Claude Code agent file on the Mac
+- The org chart fits a large team on a phone: people who report to the same manager stack in a column, and a long column opens with "Show all"
+
 ## [4.0] — 2026-12-24
 
 - The app is now **LahLah OPC** (One Person Company): run a company as one person with a team of AI agents and people, beside your planner and calendar. New icon with an org chart

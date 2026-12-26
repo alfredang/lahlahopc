@@ -3,12 +3,13 @@ import XCTest
 final class PlannerNavigationTests: XCTestCase {
     private func launch() -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-seedSampleData"]
+        // Updates is the third section of the Tasks tab; `-openUpdates` opens it.
+        app.launchArguments = ["-seedSampleData", "-openUpdates"]
         app.launch()
         return app
     }
 
-    func testDailyBriefIsDefaultAndLegacyTitleIsRenamed() {
+    func testUpdatesOpenOnMorningBriefAndLegacyTitleIsRenamed() {
         let app = launch()
         XCTAssertTrue(app.buttons["planner.updates"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["planner.tasks"].exists)

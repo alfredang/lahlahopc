@@ -18,96 +18,113 @@ struct WFSetupView: View {
     var body: some View {
         @Bindable var store = workforce.store
         Form {
-            Section {
-                TextField("Company name", text: Binding(get: { doc.companyName }, set: { value in workforce.store.setMeta { $0.companyName = value } }))
-                TextField("Mission", text: Binding(get: { doc.mission }, set: { value in workforce.store.setMeta { $0.mission = value } }), axis: .vertical)
-                    .lineLimit(1...4)
-                Picker("Coordinator", selection: Binding(get: { doc.coordinatorId ?? "" }, set: { value in
-                    workforce.store.setMeta { $0.coordinatorId = value.isEmpty ? nil : value }
-                })) {
-                    Text(doc.coordinatorId == nil ? (doc.coordinator.map { "Automatic (\($0.displayName))" } ?? "Automatic") : "Automatic").tag("")
-                    ForEach(doc.members.filter(\.isAgent)) { Text($0.displayName).tag($0.id) }
-                }
-                Toggle("A person approves finished cards", isOn: Binding(get: { doc.reviewBeforeDone }, set: { value in
-                    workforce.store.setMeta { $0.reviewBeforeDone = value }
-                }))
-            } header: { Text("Company") } footer: {
-                Text("Agents are told the company name and mission. The coordinator gets new work in Hub & Spoke and sorts new cards in Kanban.")
-            }
-
-            Section {
-                ForEach(doc.connectors) { connector in
-                    Button { editingConnector = connector } label: {
-                        row(connector.name.isEmpty ? "Connector" : connector.name, connector.url, off: !connector.enabled)
+            Group {
+                Section {
+                    TextField("Company name", text: Binding(get: { doc.companyName }, set: { value in workforce.store.setMeta { $0.companyName = value } }))
+                    TextField("Mission", text: Binding(get: { doc.mission }, set: { value in workforce.store.setMeta { $0.mission = value } }), axis: .vertical)
+                        .lineLimit(1...4)
+                    TextField("About the business", text: Binding(get: { doc.about }, set: { value in
+                        workforce.store.setMeta { $0.about = String(value.prefix(8_000)) }
+                    }), prompt: Text("What you sell, to whom, how you earn and what you are working on."), axis: .vertical)
+                        .lineLimit(2...10)
+                        .accessibilityIdentifier("workforce.setup.about")
+                    Picker("Coordinator", selection: Binding(get: { doc.coordinatorId ?? "" }, set: { value in
+                        workforce.store.setMeta { $0.coordinatorId = value.isEmpty ? nil : value }
+                    })) {
+                        Text(doc.coordinatorId == nil ? (doc.coordinator.map { "Automatic (\($0.displayName))" } ?? "Automatic") : "Automatic").tag("")
+                        ForEach(doc.members.filter(\.isAgent)) { Text($0.displayName).tag($0.id) }
                     }
-                    .buttonStyle(.plain)
+                    Toggle("A person approves finished cards", isOn: Binding(get: { doc.reviewBeforeDone }, set: { value in
+                        workforce.store.setMeta { $0.reviewBeforeDone = value }
+                    }))
+                } header: { Text("Company") } footer: {
+                    Text("Agents are told the company name, the mission and what you write about the business. The coordinator gets new work in Hub & Spoke and sorts new cards in Kanban.")
                 }
-                Button { editingConnector = WFConnector() } label: { Label("Add connector", systemImage: "plus") }
-                    .accessibilityIdentifier("workforce.addConnector")
-            } header: { Text("Connectors (MCP)") } footer: {
-                Text("A connector is a remote MCP server. Its tools become available to the agents you switch it on for.")
-            }
 
-            Section {
-                ForEach(doc.skills) { skill in
-                    Button { editingSkill = skill } label: { row(skill.name.isEmpty ? "Skill" : skill.name, skill.description, off: false) }
+                Section {
+                    ForEach(doc.connectors) { connector in
+                        Button { editingConnector = connector } label: {
+                            row(connector.name.isEmpty ? "Connector" : connector.name, connector.url, off: !connector.enabled)
+                        }
                         .buttonStyle(.plain)
-                }
-                Button { editingSkill = WFSkill() } label: { Label("Add skill", systemImage: "plus") }
-            } header: { Text("Skills") } footer: {
-                Text("A skill is a set of instructions you write once and give to any number of agents.")
-            }
-
-            Section {
-                ForEach(WFProvider.allCases) { provider in
-                    Button { editingProvider = provider } label: {
-                        row(provider.title, workforce.store.secrets.secret(WFSecretKey.provider(provider)).isEmpty ? "No API key" : "API key saved on this device", off: false)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("workforce.provider.\(provider.rawValue)")
+                    Button { editingConnector = WFConnector() } label: { Label("Add connector", systemImage: "plus") }
+                        .accessibilityIdentifier("workforce.addConnector")
+                } header: { Text("Connectors (MCP)") } footer: {
+                    Text("A connector is a remote MCP server. Its tools become available to the agents you switch it on for.")
                 }
-            } header: { Text("Model providers") } footer: {
-                Text("Agents run on the provider you choose for each one, with your own API key. Keys stay in this device's Keychain.")
-            }
 
-            Section {
-                Toggle("Run agents on this device", isOn: $store.settings.runsAgentsHere)
-                #if os(macOS)
-                Toggle("Claude Code agents may edit files and run commands", isOn: $store.settings.claudeCodeFullAccess)
-                Toggle("Receive incoming webhooks", isOn: $store.settings.webhookListenerOn)
-                if store.settings.webhookListenerOn {
-                    LabeledContent("Port") {
-                        TextField("Port", value: $store.settings.webhookPort, format: .number.grouping(.never)).frame(width: 80)
+                Section {
+                    ForEach(doc.skills) { skill in
+                        Button { editingSkill = skill } label: { row(skill.name.isEmpty ? "Skill" : skill.name, skill.description, off: false) }
+                            .buttonStyle(.plain)
                     }
+                    Button { editingSkill = WFSkill() } label: { Label("Add skill", systemImage: "plus") }
+                } header: { Text("Skills") } footer: {
+                    Text("A skill is a set of instructions you write once and give to any number of agents.")
                 }
-                #endif
-                if store.settings.consented {
-                    Button("Withdraw agreement to send data to model providers", role: .destructive) { store.settings.consented = false }
-                } else {
-                    Button("Read and agree to the AI data notice") { showingConsent = true }
-                }
-                if !workforce.store.syncNote.isEmpty {
-                    Text(workforce.store.syncNote).font(.ll(.footnote)).foregroundStyle(Theme.calendarMissed)
-                }
-            } header: { Text("This device") } footer: {
-                #if os(macOS)
-                Text("With this on, this Mac works the board's cards and fires schedules while the app is open. Incoming webhooks are accepted from this Mac only (127.0.0.1).")
-                #else
-                Text("With this on, this device works the board's cards and fires schedules while the app is open. Leave it off to let your Mac do the work; the team and the board sync through iCloud.")
-                #endif
-            }
 
-            Section {
-                Button { exporting = true } label: { Label("Export team file", systemImage: "square.and.arrow.up") }
-                Button { importing = true } label: { Label("Import team file", systemImage: "square.and.arrow.down") }
-                if doc.members.isEmpty {
-                    Button { workforce.store.createStarterTeam() } label: { Label("Create a starter team", systemImage: "sparkles") }
+                Section {
+                    ForEach(WFProvider.allCases) { provider in
+                        Button { editingProvider = provider } label: {
+                            row(provider.title, workforce.store.secrets.secret(WFSecretKey.provider(provider)).isEmpty ? "No API key" : "API key saved on this device", off: false)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("workforce.provider.\(provider.rawValue)")
+                    }
+                } header: { Text("Model providers") } footer: {
+                    Text("Agents run on the provider you choose for each one, with your own API key. Keys stay in this device's Keychain.")
                 }
-                if !note.isEmpty { Text(note).font(.ll(.footnote)).foregroundStyle(Theme.secondaryText) }
-            } header: { Text("Team file") } footer: {
-                Text("workforce.json holds the team, org chart, connectors, skills and board. It opens in LahLah OPC on iPhone, iPad, Mac, Android and Windows. API keys and secrets are never in it.")
+
+                Section {
+                    Toggle("Run agents on this device", isOn: $store.settings.runsAgentsHere)
+                    #if os(macOS)
+                    Toggle("Claude Code agents may edit files and run commands", isOn: $store.settings.claudeCodeFullAccess)
+                    Toggle("Receive incoming webhooks", isOn: $store.settings.webhookListenerOn)
+                    if store.settings.webhookListenerOn {
+                        LabeledContent("Port") {
+                            TextField("Port", value: $store.settings.webhookPort, format: .number.grouping(.never)).frame(width: 80)
+                        }
+                    }
+                    #endif
+                    if store.settings.consented {
+                        Button("Withdraw agreement to send data to model providers", role: .destructive) { store.settings.consented = false }
+                    } else {
+                        Button("Read and agree to the AI data notice") { showingConsent = true }
+                    }
+                    #if os(macOS)
+                    Toggle("Keep the team in step with this Mac's agents and staff", isOn: Binding(get: { store.settings.mirrorsRoster }, set: { store.settings.mirrorsRoster = $0 }))
+                        .accessibilityIdentifier("workforce.setup.mirror")
+                    #endif
+                    if !workforce.store.syncNote.isEmpty {
+                        Text(workforce.store.syncNote).font(.ll(.footnote)).foregroundStyle(Theme.calendarMissed)
+                    }
+                } header: { Text("This device") } footer: {
+                    #if os(macOS)
+                    Text("With the first switch on, this Mac works the board's cards and fires schedules while the app is open. Incoming webhooks are accepted from this Mac only (127.0.0.1). With the last one on, the Claude Code staff agents on this Mac and the people in its HR roster (name, job title, department and manager only) are added to the team and kept up to date, so your iPhone and iPad show the same org chart.")
+                    #else
+                    Text("With this on, this device works the board's cards and fires schedules while the app is open. Leave it off to let your Mac do the work; the team and the board sync through iCloud.")
+                    #endif
+                }
+
+                Section {
+                    Button { exporting = true } label: { Label("Export team file", systemImage: "square.and.arrow.up") }
+                    Button { importing = true } label: { Label("Import team file", systemImage: "square.and.arrow.down") }
+                    if doc.members.isEmpty {
+                        Button { workforce.store.createStarterTeam(withOwner: true) } label: { Label("Start a team: people and AI agents", systemImage: "sparkles") }
+                        Button { workforce.store.createStarterTeam(withOwner: false) } label: { Label("Start a team: AI agents only", systemImage: "cpu") }
+                        Button { workforce.loadSampleCompany() } label: { Label("Load a sample company", systemImage: "birthday.cake") }
+                            .accessibilityIdentifier("workforce.setup.sample")
+                    }
+                    if !note.isEmpty { Text(note).font(.ll(.footnote)).foregroundStyle(Theme.secondaryText) }
+                } header: { Text("Team file") } footer: {
+                    Text("workforce.json holds the team, org chart, connectors, skills and board. It opens in LahLah OPC on iPhone, iPad, Mac, Android and Windows. API keys and secrets are never in it.")
+                }
             }
+            .listRowBackground(Theme.card)
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg)
         .formStyle(.grouped)
         .sheet(item: $editingConnector) { WFConnectorEditor(connector: $0) }
         .sheet(item: $editingSkill) { WFSkillEditor(skill: $0) }
@@ -195,27 +212,32 @@ struct WFConnectorEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    TextField("Name", text: $connector.name, prompt: Text("e.g. DeepWiki")).accessibilityIdentifier("workforce.connector.name")
-                    TextField("https://…/mcp", text: $connector.url).wfPlainInput().accessibilityIdentifier("workforce.connector.url")
-                    Toggle("Enabled", isOn: $connector.enabled)
-                    SecureField("Access token (optional)", text: $token)
-                } header: { Text("MCP server") } footer: {
-                    Text("Remote MCP servers over Streamable HTTP. The token is sent as a Bearer header and stays in this device's Keychain. Tools appear to agents as \(connector.slug)__<tool>.")
-                }
-                Section {
-                    Button(testing ? "Testing…" : "Test connection") { test() }
-                        .disabled(testing || connector.url.isEmpty)
-                        .accessibilityIdentifier("workforce.connector.test")
-                    if !result.isEmpty {
-                        Text(result).font(.ll(.footnote)).foregroundStyle(failed ? Theme.calendarMissed : Theme.secondaryText).textSelection(.enabled)
-                            .accessibilityIdentifier("workforce.connector.result")
+                Group {
+                    Section {
+                        TextField("Name", text: $connector.name, prompt: Text("e.g. DeepWiki")).accessibilityIdentifier("workforce.connector.name")
+                        TextField("https://…/mcp", text: $connector.url).wfPlainInput().accessibilityIdentifier("workforce.connector.url")
+                        Toggle("Enabled", isOn: $connector.enabled)
+                        SecureField("Access token (optional)", text: $token)
+                    } header: { Text("MCP server") } footer: {
+                        Text("Remote MCP servers over Streamable HTTP. The token is sent as a Bearer header and stays in this device's Keychain. Tools appear to agents as \(connector.slug)__<tool>.")
+                    }
+                    Section {
+                        Button(testing ? "Testing…" : "Test connection") { test() }
+                            .disabled(testing || connector.url.isEmpty)
+                            .accessibilityIdentifier("workforce.connector.test")
+                        if !result.isEmpty {
+                            Text(result).font(.ll(.footnote)).foregroundStyle(failed ? Theme.calendarMissed : Theme.secondaryText).textSelection(.enabled)
+                                .accessibilityIdentifier("workforce.connector.result")
+                        }
+                    }
+                    if !isNew {
+                        Section { Button("Delete connector", role: .destructive) { workforce.store.deleteConnector(connector.id); dismiss() } }
                     }
                 }
-                if !isNew {
-                    Section { Button("Delete connector", role: .destructive) { workforce.store.deleteConnector(connector.id); dismiss() } }
-                }
+                .listRowBackground(Theme.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .formStyle(.grouped)
             .navigationTitle(isNew ? "New connector" : connector.name)
             .toolbar {
@@ -265,18 +287,23 @@ struct WFSkillEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Skill") {
-                    TextField("Name", text: $skill.name, prompt: Text("e.g. House style"))
-                    TextField("One line on when to use it", text: $skill.description)
+                Group {
+                    Section("Skill") {
+                        TextField("Name", text: $skill.name, prompt: Text("e.g. House style"))
+                        TextField("One line on when to use it", text: $skill.description)
+                    }
+                    Section("Instructions") {
+                        TextField("What an agent with this skill should do, step by step.", text: $skill.instructions, axis: .vertical)
+                            .lineLimit(6...24)
+                    }
+                    if !isNew {
+                        Section { Button("Delete skill", role: .destructive) { workforce.store.deleteSkill(skill.id); dismiss() } }
+                    }
                 }
-                Section("Instructions") {
-                    TextField("What an agent with this skill should do, step by step.", text: $skill.instructions, axis: .vertical)
-                        .lineLimit(6...24)
-                }
-                if !isNew {
-                    Section { Button("Delete skill", role: .destructive) { workforce.store.deleteSkill(skill.id); dismiss() } }
-                }
+                .listRowBackground(Theme.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .formStyle(.grouped)
             .navigationTitle(isNew ? "New skill" : skill.name)
             .toolbar {
@@ -304,28 +331,33 @@ struct WFProviderEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    SecureField("API key", text: $key).accessibilityIdentifier("workforce.provider.key")
-                } header: { Text("\(provider.title) API key") } footer: {
-                    Text("Create a key at \(provider.keyPage). It is stored in this device's Keychain and sent only to \(provider.title).")
-                }
-                Section {
-                    TextField(provider.defaultBaseURL, text: $baseURL).wfPlainInput()
-                    if let china = provider.chinaBaseURL {
-                        Button("Use the China endpoint") { baseURL = china }
-                        Button("Use the international endpoint") { baseURL = "" }
+                Group {
+                    Section {
+                        SecureField("API key", text: $key).accessibilityIdentifier("workforce.provider.key")
+                    } header: { Text("\(provider.title) API key") } footer: {
+                        Text("Create a key at \(provider.keyPage). It is stored in this device's Keychain and sent only to \(provider.title).")
                     }
-                } header: { Text("Base URL") } footer: {
-                    Text("Leave empty for \(provider.defaultBaseURL).")
-                }
-                Section {
-                    Button(testing ? "Testing…" : "Test the key (loads the model list)") { test() }
-                        .disabled(testing || key.trimmingCharacters(in: .whitespaces).isEmpty)
-                    if !result.isEmpty {
-                        Text(result).font(.ll(.footnote)).foregroundStyle(failed ? Theme.calendarMissed : Theme.secondaryText)
+                    Section {
+                        TextField(provider.defaultBaseURL, text: $baseURL).wfPlainInput()
+                        if let china = provider.chinaBaseURL {
+                            Button("Use the China endpoint") { baseURL = china }
+                            Button("Use the international endpoint") { baseURL = "" }
+                        }
+                    } header: { Text("Base URL") } footer: {
+                        Text("Leave empty for \(provider.defaultBaseURL).")
+                    }
+                    Section {
+                        Button(testing ? "Testing…" : "Test the key (loads the model list)") { test() }
+                            .disabled(testing || key.trimmingCharacters(in: .whitespaces).isEmpty)
+                        if !result.isEmpty {
+                            Text(result).font(.ll(.footnote)).foregroundStyle(failed ? Theme.calendarMissed : Theme.secondaryText)
+                        }
                     }
                 }
+                .listRowBackground(Theme.card)
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .formStyle(.grouped)
             .navigationTitle(provider.title)
             .toolbar {

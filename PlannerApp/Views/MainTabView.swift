@@ -1,14 +1,58 @@
 import SwiftUI
 import SwiftData
 
-/// Root navigation. House-style bottom tabs: the app's content first, then Feedback + About.
-/// The iPhone shows the first four and puts the rest under More.
-struct MainTabView: View {
-    private enum Tab: Hashable {
-        case planner, workforce, calendar, archive, settings, feedback, about
+/// Which tab is showing and which More page is open. Home reads it to jump to a tab.
+@Observable
+final class AppNavigator {
+    enum Tab: Hashable { case workforce, projects, tasks, schedule }
+
+    /// The pages that used to be tabs. They open from the More menu on Workforce and Projects.
+    enum More: String, Identifiable, CaseIterable {
+        case archive, settings, feedback, about
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .archive: return "Archive"
+            case .settings: return "Settings"
+            case .feedback: return "Feedback"
+            case .about: return "About"
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .archive: return "archivebox"
+            case .settings: return "gearshape"
+            case .feedback: return "bubble.left.and.bubble.right"
+            case .about: return "info.circle"
+            }
+        }
     }
 
-    @State private var selection: Tab = .planner
+    var tab = Tab.workforce
+    var more: More?
+}
+
+/// The top-bar menu that opens Archive, Settings, Feedback and About.
+struct AppMoreMenu: View {
+    @Environment(AppNavigator.self) private var navigator: AppNavigator?
+
+    var body: some View {
+        Menu {
+            ForEach(AppNavigator.More.allCases) { page in
+                Button { navigator?.more = page } label: { Label(page.title, systemImage: page.symbol) }
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+        .accessibilityLabel("More")
+        .accessibilityIdentifier("app.more")
+    }
+}
+
+/// Root navigation: four bottom tabs. Workforce is the home page; Archive, Settings, Feedback
+/// and About sit in its More menu.
+struct MainTabView: View {
+    @State private var navigator = AppNavigator()
 
     // Settings ▸ Appearance. Changing the accent rebuilds the tab content (`.id`) so every
     // view re-reads `Theme.accent`; the selected tab survives because it lives out here.
@@ -36,56 +80,71 @@ struct MainTabView: View {
 
     init() {
         #if DEBUG
-        // Screenshot/test helper: `-openPlanner` (etc.) jumps straight to a tab at launch.
-        if CommandLine.arguments.contains("-openWorkforce") {
-            _selection = State(initialValue: .workforce)
-        } else if CommandLine.arguments.contains("-openPlanner") {
-            _selection = State(initialValue: .planner)
-        } else if CommandLine.arguments.contains("-openCalendar") {
-            _selection = State(initialValue: .calendar)
-        } else if CommandLine.arguments.contains("-openUpdates") {
-            _selection = State(initialValue: .planner)
-        } else if CommandLine.arguments.contains("-openSettings") || CommandLine.arguments.contains("-openAppearance") {
-            _selection = State(initialValue: .settings)
-        } else if CommandLine.arguments.contains("-openAbout") {
-            _selection = State(initialValue: .about)
+        // Screenshot/test helper: `-openTasks` (etc.) jumps straight to a tab or a More page at launch.
+        let arguments = CommandLine.arguments
+        let navigator = AppNavigator()
+        if arguments.contains("-openProjects") {
+            navigator.tab = .projects
+        } else if ["-openPlanner", "-openTasks", "-openUpdates", "-openAppointments", "-openUpcoming"].contains(where: arguments.contains) {
+            navigator.tab = .tasks
+        } else if arguments.contains("-openCalendar") || arguments.contains("-openSchedule") {
+            navigator.tab = .schedule
         }
+        if arguments.contains("-openSettings") || arguments.contains("-openAppearance") {
+            navigator.more = .settings
+        } else if arguments.contains("-openAbout") {
+            navigator.more = .about
+        } else if arguments.contains("-openArchive") {
+            navigator.more = .archive
+        } else if arguments.contains("-openFeedback") {
+            navigator.more = .feedback
+        }
+        _navigator = State(initialValue: navigator)
         #endif
     }
 
     var body: some View {
-        TabView(selection: $selection) {
-            // Updates, Tasks and Appointments share the Planner's top navigation.
-            TodoListView()
-                .tabItem { Label("Planner", systemImage: "checklist") }
-                .tag(Tab.planner)
-
-            // The team of people and AI agents: work, org chart, runs and setup.
+        @Bindable var navigator = navigator
+        TabView(selection: $navigator.tab) {
+            // Home: KPIs, the org chart, key reminders and opportunities, then the team's work.
             WorkforceHomeView()
                 .tabItem { Label("Workforce", systemImage: "person.3.fill") }
-                .tag(Tab.workforce)
+                .tag(AppNavigator.Tab.workforce)
+
+            ProjectsView()
+                .tabItem { Label("Projects", systemImage: "folder.fill") }
+                .tag(AppNavigator.Tab.projects)
+
+            // Tasks, Appointments and Updates share this tab's top navigation.
+            TodoListView()
+                .tabItem { Label("Tasks", systemImage: "checklist") }
+                .tag(AppNavigator.Tab.tasks)
 
             CalendarView()
-                .tabItem { Label("Calendar", systemImage: "calendar") }
-                .tag(Tab.calendar)
-
-            ArchiveView()
-                .tabItem { Label("Archive", systemImage: "archivebox.fill") }
-                .tag(Tab.archive)
-
-            NavigationStack { RemindersSettingsView() }
-                .tabItem { Label("Settings", systemImage: "gearshape.fill") }
-                .tag(Tab.settings)
-
-            FeedbackView()
-                .tabItem { Label("Feedback", systemImage: "bubble.left.and.bubble.right.fill") }
-                .tag(Tab.feedback)
-
-            AboutView()
-                .tabItem { Label("About", systemImage: "info.circle.fill") }
-                .tag(Tab.about)
+                .tabItem { Label("Schedule", systemImage: "calendar") }
+                .tag(AppNavigator.Tab.schedule)
         }
         .id(accentRaw)
+        .environment(navigator)
+        .sheet(item: $navigator.more) { page in
+            Group {
+                switch page {
+                case .archive: ArchiveView()
+                case .settings:
+                    NavigationStack {
+                        RemindersSettingsView()
+                            .toolbar {
+                                ToolbarItem(placement: .cancellationAction) {
+                                    Button("Done") { navigator.more = nil }
+                                }
+                            }
+                    }
+                case .feedback: FeedbackView()
+                case .about: AboutView()
+                }
+            }
+            .tint(Theme.accent)
+        }
         .tint(Theme.accent)
         .preferredColorScheme((AppearanceChoice(rawValue: appearanceRaw) ?? .light).colorScheme)
         .task(id: scheduleFingerprint) {
