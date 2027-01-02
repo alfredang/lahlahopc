@@ -3977,44 +3977,47 @@ lists, unless a vector says otherwise.
 - Opening the page `today` shows CEO Appointments on the tab Today. The sidebar has no row Today.
 - The CEO part of the sidebar reads, from the top: CEO Update, CEO Goals, CEO Appointments, CEO Calendar, CEO Notes.
 
-## 73. Alerts and reminders from the agents on the CEO's phone
+## 73. Alerts, opportunities and reminders from the agents on the CEO's phone
 
-For TIA LahLah OPC and the iPhone and iPad app. Every alert and every reminder that the agents have for the CEO comes to the
+For TIA LahLah OPC and the iPhone and iPad app. Every alert, opportunity and reminder that the agents have for the CEO comes to the
 phone as a notification of the app: a banner with a title and the line, and a number on the app's icon. On by default.
 LahLah OPC for Windows and Mac has no part in this: it has no phone app that shares its iCloud.
 
-- **What is sent.** Each new line of CEO Update (section 49) that is in Alerts or in Reminders. The title is "Alert" for a
-  line in Alerts (`risk`) and "Reminder" for a line in Reminders (`schedule`); under it the workflow's name, then the
-  sentence. An opportunity is not sent, and neither is a line without a topic. A run that failed is an Alert with the
+- **What is sent.** Each new line of CEO Update (section 49) that is in Alerts, Opportunities or Reminders. The title is
+  "Alert" for a line in Alerts (`risk`), "Opportunity" for one in Opportunities (`opportunity`) and "Reminder" for one in
+  Reminders (`schedule`); under it the workflow's name, then the
+  sentence. A line without a topic is not sent. A run that failed is an Alert with the
   workflow's name and "It did not finish."; its error stays on the Mac.
 - **What is not changed.** The phone's own reminders (days before a dated item) and its appointment alerts (the morning
   summary, the alert before each) stay as they are. Nothing overdue is made up: only what an agent wrote is sent.
 - **Each line once.** The same line is never sent again, also after the Mac or the phone starts again. The same sentence
   of the same kind is sent once in four days, whichever workflow says it. Nothing older than the three days the page
   shows is sent. The lines that were on the page before the Mac first had this are not sent.
+- **Only the important ones.** For one day at most three opportunities and three reminders are sent, the first ones of the
+  reports; alerts have no limit. The others are on CEO Update only.
 - **From the Mac.** Only the native Mac app that runs the agents sends (`runsAgentsHere`). It has no switch. Once a
   minute it makes one small record in iCloud for each new line, and removes a record four days after its line. The
   record is one of the kind the owner's replies use (`ReportReply`), so iCloud needs nothing new: `page` is
-  `ceo-alerts`, `source` is `ceo-alert` or `ceo-reminder`, `item` is the workflow (80 characters at most), `text` is the
+  `ceo-alerts`, `source` is `ceo-alert`, `ceo-opportunity` or `ceo-reminder`, `item` is the workflow (80 characters at most), `text` is the
   sentence on one line (240 at most, then "…"), `createdAt` is the time of the line, and `id` is a UUID made of the
   first 16 bytes of SHA-256 of `ceo-alert:` and the line's id. The records are the list of what was sent. Such a record
   is no reply: it never goes to the agents' replies.
-- **To the phone, by Apple.** The phone keeps two subscriptions in iCloud, `agent-alerts-risk` and
-  `agent-alerts-schedule`: when a record with that `source` is made, Apple sends the notification, with the title, the
+- **To the phone, by Apple.** The phone keeps three subscriptions in iCloud, `agent-alerts-risk`,
+  `agent-alerts-opportunity` and `agent-alerts-schedule`: when a record with that `source` is made, Apple sends the notification, with the title, the
   workflow and the sentence out of the record, a sound, and one more on the icon. This needs no server of ours, and it
   works while the app is closed or was swiped away. Apple may cut a sentence at 100 characters; the page has all of it.
 - **When iCloud cannot do it** (no iCloud account, or iCloud refuses the subscriptions), the app shows the notification
   itself for each record it has not shown, when iOS lets it run: when it is opened, and when iCloud wakes it in the
   background. iOS decides how often that is, and never after the app was swiped away. Only one of the two ways is in
   use at a time, so no line shows twice. A problem with the connection changes nothing.
-- **The number on the icon** is the count of alerts and reminders of the last three days that the CEO has not seen.
+- **The number on the icon** is the count of alerts, opportunities and reminders of the last three days that the CEO has not seen.
   Opening CEO Update on the phone clears it and takes the notifications off the lock screen. What is on the page while
   the CEO looks at it is seen, and the app does not show it as a notification. A press on a notification opens CEO Update.
-- **The switch** is in the phone's Settings, under This app: **Alerts and reminders from your agents**, on by default,
+- **The switch** is in the phone's Settings, under This app: **Alerts, opportunities and reminders**, on by default,
   with one line of help. Turning it on asks for the permission the way the app's other alerts do. Off: the
   subscriptions are removed, nothing is shown and the icon has no number; CEO Update still shows the lines.
-  Help: "Each alert and reminder from your agents comes as a notification, also while the app is closed." When the app
-  shows them itself: "Each alert and reminder from your agents comes as a notification. iCloud is not ready on this
+  Help: "Each alert, opportunity and reminder from your agents comes as a notification, also while the app is closed." When the app
+  shows them itself: "Each alert, opportunity and reminder from your agents comes as a notification. iCloud is not ready on this
   phone, so they come when the app is open or running in the background." Not allowed in iOS: "Notifications are
   turned off for LahLah OPC. Turn them on in iOS Settings ▸ Notifications." Off: "Off. CEO Update still shows them
   when you open the app."
@@ -4022,8 +4025,10 @@ LahLah OPC for Windows and Mac has no part in this: it has no phone app that sha
 
 ### Test vectors
 - Lines of 2 hours (`risk`, "The hall is not confirmed; call the venue today."), 1 hour (`schedule`) and 1 hour
-  (`opportunity`), all from "Email and calendar": two are sent, the alert first. The first is "Alert", "Email and
-  calendar", "The hall is not confirmed; call the venue today." Asked again with these two as sent: nothing.
+  (`opportunity`), all from "Email and calendar": three are sent, the alert first. The first is "Alert", "Email and
+  calendar", "The hall is not confirmed; call the venue today." Asked again with these as sent: nothing.
+- Five lines of each kind in one hour: five alerts, the first three opportunities and the first three reminders; asked
+  again with these as sent: nothing. An opportunity of another day: sent.
 - The same sentence in other capitals from a later run: not sent. The same words as a `schedule` line: sent, as a Reminder.
 - A line of 73 hours: not sent. A line of 71.9 hours: sent. A line from before the Mac began to send: not sent.
 - A run of "Morning brief" by Atlas that failed: "Alert", "Morning brief", "It did not finish." Two workflows that
