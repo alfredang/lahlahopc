@@ -131,6 +131,7 @@ await page.getByRole("button", { name: "Start with people and AI agents" }).wait
 check(team().members.filter((m) => m.kind === "agent").every((m) => m.runner === "claude-code") && team().members.filter((m) => m.kind === "human").every((m) => m.runner === "api")
   && !fs.readFileSync(path.join(dataDir, "workforce.json"), "utf8").includes("defaultRunner"), "the starter team's agents run on the Claude subscription, and the device's choice is not in the team file");
 await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
 await page.locator('[data-node="Echo"]').waitFor();
 check((await page.locator('[data-node="Atlas"] .node-kind').innerText()).startsWith("Claude subscription · Claude Haiku 5.5"), "the org chart says what an agent really runs on");
 

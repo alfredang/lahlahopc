@@ -205,6 +205,8 @@ export interface Member {
   schedules: Schedule[];
   webhooks: Webhook[];
   contact: string;
+  /** The other departments a person is in (spec section 80). Left out when empty. */
+  alsoIn?: string[];
   updatedAt: string;
   /** The agent's soul.md (spec section 11). Left out of the file when empty. */
   soul?: string;
@@ -422,6 +424,10 @@ export interface Run {
   /** What the provider reported over this run's own model calls (spec section 61). Left out when it reported nothing. */
   tokensIn?: number;
   tokensOut?: number;
+  /** What it ran on when it started (spec section 81). Left out in older records. */
+  runner?: string;
+  provider?: string;
+  model?: string;
   /** The files its agents saved in the folders attached to the chat, by their names there (spec section 57). */
   saved?: string[];
   /** The steps of that job as they were when it started, and what the agent reported. Kept on the device with the run. */

@@ -227,6 +227,7 @@ check(first.schema === "lahlah.workforce/1" && first.members.length === 6 && byN
   "the company team is You (CEO), Atlas (coordinator) and Oracle, Nova, Forge and Echo on Claude, each with a soul");
 
 await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
 await page.locator('[data-node="Echo"]').waitFor();
 // The app draws its own top bar inside the window, so the pages keep the 800 they always had under it.
 await app.evaluate(({ BrowserWindow }, bar) => BrowserWindow.getAllWindows()[0].setContentSize(1280, 800 + bar), process.platform === "darwin" ? 28 : 32);
@@ -282,7 +283,7 @@ const inputs = await page.locator("input").evaluateAll((all) => all.map((i) => i
 check(!html.includes(OPENAI_KEY) && !inputs.includes(OPENAI_KEY) && !inputs.includes(CLAUDE_KEY), "after saving, the key is nowhere in the window");
 const state = await page.evaluate(() => window.workforce.state());
 check(!JSON.stringify(state).includes(OPENAI_KEY) && state.secrets.includes("provider:openai") && state.secrets.includes("provider:anthropic"), "the window is told only which keys are set");
-check(await page.evaluate(() => typeof window.require === "undefined" && typeof window.process === "undefined" && Object.keys(window.workforce).length === 65), "the window has no Node access, only the bridge");
+check(await page.evaluate(() => typeof window.require === "undefined" && typeof window.process === "undefined" && Object.keys(window.workforce).length === 66), "the window has no Node access, only the bridge");
 
 // 2a. The model for new agents: a press puts it in use. Kept on this PC, not in the team file
 check((await ai.locator(".ai-models [data-model] b").allInnerTexts()).join("|") === "GPT-6.2 Sol|GPT-6.3 Astra|GPT-6.1 Terra|GPT-6 Luna", "OpenAI's four models are cards");
@@ -579,6 +580,7 @@ check(await until(() => member("Oracle").schedules.length === 0, 4000), "a job c
 
 // 4. Org chart: drag to change the manager; a loop is refused
 await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
 await drag(page.locator('[data-node="Echo"]'), page.locator('[data-node="Atlas"]'));
 check(await until(() => member("Echo").managerId === member("Atlas").id, 4000), "dragging Echo onto Atlas makes Echo report to Atlas");
 await drag(page.locator('[data-node="Atlas"]'), page.locator('[data-node="Nova"]'));
@@ -641,6 +643,7 @@ for (const name of ["Muse", "Quill"]) {
   await until(() => !member(name), 4000);
 }
 await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
 await drag(box("Forge"), box("Atlas"));
 await drag(box("Echo"), box("Atlas"));
 check(await reportsTo("Forge", "Atlas") && await reportsTo("Echo", "Atlas"), "the chart is put back as it was");
@@ -1128,6 +1131,7 @@ await deleteRow("Microsoft Outlook");
 await page.evaluate((id) => window.workforce.edit({ type: "skill.delete", id }), added.id);
 check(await until(() => team().connectors.length === 1 && !team().skills.some((x) => x.id === added.id) && !fs.existsSync(path.join(dataDir, "connector-accounts", outlook.id)), 6000), "and everything goes with the connector");
 await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
 await drag(chip("Shop notes"), box("You"));
 check(/Drop it on an agent/.test(await until(() => page.getByRole("alert").first().innerText(), 4000) || "") && member("You").connectorIds.length === 0, "a connector dropped on a human is refused with the reason");
 await drag(chip("Shop notes"), box("Oracle"));
@@ -1976,6 +1980,7 @@ await editAt("Agent", "Nova", async () => {
 });
 check(member("Nova").avatar === "robot-7" && (await faceIn(page.locator('[data-member="Nova"]'))) === "robot-7", "a robot picked in the editor is saved and shown in the list");
 await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
 check((await faceIn(box("Nova"))) === "robot-7" && (await faceIn(box("You"))) === "person-1", "the org chart draws the same faces, and a person without a choice is the first drawing");
 await nav("Teams");
 check((await faceIn(crew("Research"))) === "robot-7", "and so do the teams");
@@ -2915,6 +2920,7 @@ await page.locator(".side-head").getByRole("button", { name: "Plugins" }).click(
     const empty = [];
     for (const [pageName, text] of Object.entries(texts)) {
       if (pageName === "Tasks") await tasks("Tasks"); else await nav(pageName);
+      if (pageName === "Org Chart") await page.locator("[data-expand-all]").click();
       if (!(await until(async () => (text.startsWith("[") ? (await page.locator(`main ${text}`).count()) > 0 : (await mainText()).includes(text)), 4000))) empty.push(pageName);
     }
     return empty;
@@ -3008,6 +3014,7 @@ await page.locator(".side-head").getByRole("button", { name: "Plugins" }).click(
     const who = (id) => team().members.find((m) => m.id === id)?.name;
     const boss = (name) => who(team().members.find((m) => m.name === name).managerId);
     await nav("Org Chart");
+await page.locator("[data-expand-all]").click();
     await page.locator('[data-node="Hui Min"]').waitFor();
     check((await page.locator("[data-node]").count()) === 19 && ["Hui Min", "Faizal", "Mia"].every((n) => boss(n) === "You") && ["Sasha", "Paco", "Bella"].every((n) => boss(n) === "Mia")
       && (await page.locator('[data-node].human').evaluateAll((all) => all.map((n) => n.dataset.node).sort().join("|"))) === "Faizal|Hui Min|You" && /Head Barista/.test(await page.locator('[data-node="Hui Min"]').innerText()) && /Pop-up Barista/.test(await page.locator('[data-node="Faizal"]').innerText()),

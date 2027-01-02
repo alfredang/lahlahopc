@@ -11,6 +11,7 @@
 //   runs.json       run history, newest first.
 //   execution-log/  every finished task as text, a file per day (yyyy-MM-dd.txt). The app never shortens it.
 // This file has no Electron import, so it can be tested with a stand-in cipher.
+import { addUsage, emptyBook, type Counted, type Price, type UsageBook } from "../shared/workforce/usage";
 import fs from "node:fs";
 import path from "node:path";
 import { SHARED, SHARED_KINDS, channelKey, readChannelKey, readChannels } from "../shared/workforce/channels";
@@ -79,6 +80,7 @@ export class WorkforceStore {
   private deviceFile: string;
   private secretsFile: string;
   private runsFile: string;
+  private usageFile: string;
   readonly logDir: string;
   readonly channelDir: string;
   private accountsDir: string;
@@ -99,6 +101,10 @@ export class WorkforceStore {
   team: Team = emptyTeam();
   device: DeviceSettings = defaultDevice();
   runs: Run[] = [];
+  /** Tokens and cost (spec section 81). */
+  usage: UsageBook = emptyBook();
+  /** What of each run is in the book already. */
+  private counted = new Map<string, Counted>();
 
   /** `firstSetUp`: the desktop app gives a company without defaults its first ones (spec section 69). */
   constructor(private dir: string, private cipher: Cipher, private firstSetUp = false) {
@@ -107,6 +113,7 @@ export class WorkforceStore {
     this.deviceFile = path.join(dir, "device.json");
     this.secretsFile = path.join(dir, "secrets.json");
     this.runsFile = path.join(dir, "runs.json");
+    this.usageFile = path.join(dir, "usage.json");
     this.logDir = path.join(dir, "execution-log");
     this.channelDir = path.join(dir, "channels");
     this.accountsDir = path.join(dir, "connector-accounts");
@@ -213,6 +220,7 @@ export class WorkforceStore {
         // It is in memory, and the next change saves it.
       }
     }
+    this.loadUsage();
     return warning;
   }
 
@@ -508,7 +516,42 @@ export class WorkforceStore {
   }
 
   // ---- runs ----
+  /** The first time, the book is made from the runs that are still there. */
+  private loadUsage() {
+    const saved = readJson(this.usageFile);
+    const book = saved.exists ? (saved.value as Partial<UsageBook> | null) : null;
+    this.usage = { days: book?.days ?? {}, prices: book?.prices ?? {} };
+    this.counted.clear();
+    for (const run of this.runs) {
+      if (book) this.counted.set(run.id, { tokensIn: run.tokensIn ?? 0, tokensOut: run.tokensOut ?? 0 });
+      else this.countUsage(run);
+    }
+    if (!book) this.saveUsage();
+  }
+
+  private countUsage(run: Run) {
+    const added = addUsage(this.usage, run, this.counted.get(run.id), this.team.members.find((m) => m.id === run.memberId));
+    this.counted.set(run.id, { tokensIn: run.tokensIn ?? 0, tokensOut: run.tokensOut ?? 0 });
+    if (added) this.saveUsage();
+  }
+
+  private saveUsage() {
+    try {
+      writeAtomic(this.usageFile, JSON.stringify(this.usage));
+    } catch {
+      // A count is a convenience; a full disk must not stop the app.
+    }
+  }
+
+  /** The owner's price for a model; null goes back to the app's own. */
+  setPrice(model: string, price: Price | null) {
+    if (price) this.usage.prices[model] = price;
+    else delete this.usage.prices[model];
+    this.saveUsage();
+  }
+
   addRun(run: Run) {
+    this.countUsage(run);
     this.keepOnly(trimRuns([run, ...this.runs]));
     this.saveRunsSoon();
   }
@@ -516,6 +559,7 @@ export class WorkforceStore {
   updateRun(run: Run) {
     const i = this.runs.findIndex((r) => r.id === run.id);
     if (i >= 0) this.runs[i] = run;
+    this.countUsage(run);
     this.saveRunsSoon();
   }
 

@@ -41,6 +41,7 @@ const workforce: WorkforceBridge = {
   setSecret: (name, value) => ipcRenderer.invoke("wf:secret", name, value),
   readAgentCard: (url) => ipcRenderer.invoke("wf:agent-card", url),
   loadModels: (provider) => ipcRenderer.invoke("wf:models", provider),
+  setPrice: (model, price) => ipcRenderer.invoke("wf:price", model, price),
   checkSubscriptions: () => ipcRenderer.invoke("wf:subscriptions"),
   tidyNow: () => ipcRenderer.invoke("wf:tidy"),
   showAgentsFile: (memberId) => ipcRenderer.invoke("wf:agents-file", memberId),

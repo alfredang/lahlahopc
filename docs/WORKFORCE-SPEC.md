@@ -5290,3 +5290,79 @@ Clock in Singapore, day 1, `since` 10 January 2027.
   on line 1 and gives Customers before Rules.
 - A page changed on 5 January and `trainedAt` 1 February: onboarding stands at `Onboarded`, not `Pages changed`.
 - The agent confirms while its page is open and the page is then saved: `trainedAt` and `trainingNote` are kept. A copy has neither.
+
+## 80. The org chart follows the departments, and opens level by level
+
+The chart is drawn as the company is set out: the CEO, the directors, then departments, then the people in them.
+Agents are drawn as before: under whom they report to.
+
+### A person in more than one department
+- `member.alsoIn`: the other departments a person is in, a list of names, left out when empty. `department` stays the
+  main one: teams (section 18) follow it alone. The editor of a person has **Also in**, names separated by commas.
+
+### Department boxes
+Worked out from the file each time, never stored.
+- Under a member, the **people who report to them and have no reports of their own** are looked at. When their
+  departments (`department` and `alsoIn`, trimmed, capitals ignored) are two or more, each department is a box under
+  that member, with those people in it. A person in three departments is in three boxes.
+- Order: departments by the first `department` in member order, then by the first `alsoIn`; the name as first written.
+- The other reports follow the boxes, in member order: people who lead someone, people with no department, and agents.
+- A box shows the department and `1 person` or `N people`. Its people are listed under it in one column.
+- Ids: a member's box is the member's id; a department's is `dept:<manager id>:<department in lower case>`; a person
+  inside it is `<department box id>/<member id>`.
+- Desktop: a person dropped on a department box reports to its manager and gets it as `department` (and it leaves
+  `alsoIn`). An agent dropped on it reports to its manager.
+
+### Opening and closing
+- A box with something under it has a button: `Show N` when closed, `Hide` when open. N counts the boxes directly under it.
+- A chart opens on the top: the CEO and who reports to them directly. **Expand All** opens every box. **Collapse All**
+  closes every box, so only the top shows.
+- What is open is kept on the device, not in the team file.
+
+### Test vectors
+- CEO Ana; director Dev reports to Ana; Fay (`Finance`), Tom (`Training`) and Deb (`Finance`, also in `training`,
+  `Support`) report to Dev; agent Bo reports to Dev. Under Ana: Dev alone, no box. Under Dev: `Finance` (Fay, Deb),
+  `Training` (Tom, Deb), `Support` (Deb), then Bo.
+- The id of Deb in Support is `dept:<Dev>:support/<Deb>`.
+- With Fay, Deb and Tom all in Finance only, Dev has no box.
+- A member without `alsoIn` is written without it.
+- A fresh chart has only Ana open. After Collapse All nothing is open; after Expand All: Ana, Dev and the three boxes.
+- Dropping Tom on Finance makes Tom's department `Finance`; Deb dropped on Support has department `Support` and also in `training`.
+
+## 81. Tokens and API cost in AI Providers
+
+AI Providers (a phone: Settings ▸ AI models) shows what the agents used and what an API key cost.
+
+- A run keeps `runner`, `provider` and `model` as it started (device only). An older run counts under what its agent uses now.
+- **The count** is kept on the device in `usage.json`, apart from the run list (which is cut short): tokens in and out by
+  day, runner, provider and model, for 400 days. The first time, it is made from the runs the app still has.
+- **The section `Tokens and API cost`**, near the top of AI Providers (desktop: under what new agents run on), last 30
+  days or this month (a switch): one row for each provider and model used
+  with a key (tokens in, tokens out, cost), then one row for each subscription (tokens, `On your plan`), then the total.
+- **Cost** = tokens in × price in + tokens out × price out, per million tokens, in US dollars. It is an estimate: cached
+  input is counted at the full input price, and the provider's bill is what counts.
+- **Prices** come with the app for the models below, and the owner can change any row's two prices (kept on the
+  device). A model with no price shows `Set price`, and the total says `not counting models without a price`.
+
+  | Model | In | Out |
+  |---|---|---|
+  | `claude-haiku-5-5` | 0.10 | 0.50 |
+  | `claude-sonnet-5-6` | 2 | 10 |
+  | `claude-opus-5-6` | 4 | 20 |
+  | `claude-fable-5-2` | 8 | 40 |
+  | `gpt-6-luna` | 0.10 | 0.50 |
+  | `gpt-6.1-terra` | 1 | 5 |
+  | `gpt-6.2-sol` | 2 | 10 |
+  | `gpt-6.3-astra` | 8 | 40 |
+  | `deepseek-flash` | 0.30 | 1.20 |
+  | `deepseek-v4-pro` | 1.32 | 3.96 |
+  | `MiniMax-M4` | 0.80 | 3.10 |
+
+- A cost is written `US$0.00`; above nothing and under one cent, `under US$0.01`.
+
+### Test vectors
+- 1,000,000 in and 100,000 out on `claude-sonnet-5-6` is `US$3.00`. 100 in, 0 out is `under US$0.01`. Nothing is `US$0.00`.
+- A run recorded twice with the same tokens is counted once; recorded first with 10 in and then with 25 in, 25 is counted.
+- A run without tokens adds nothing. A subscription run has no cost.
+- A model without a price has no cost and is named by the total's note; with a price of 1 and 2 set, 1,000,000 in and
+  1,000,000 out cost `US$3.00`.

@@ -227,6 +227,11 @@ export function MemberEditor({ member, isNew, state, group: first = "who", onClo
               <datalist id="departments">{departments(team).map((d) => <option key={d} value={d} />)}</datalist>
               <small>Everyone in a department is a team. Left empty, it is the manager's.</small>
             </label>
+            {!agent && (
+              <label>Also in
+                <input className="field" maxLength={200} placeholder="Other departments, with commas" value={(draft.alsoIn ?? []).join(",")} onChange={(e) => set({ alsoIn: e.target.value ? e.target.value.split(",") : [] })} />
+              </label>
+            )}
             {groups.length > 0 && (
               <label>Group
                 <select className="field" value={groupOf(team, draft)?.id ?? ""} onChange={(e) => set({ groupId: e.target.value || undefined })}>

@@ -392,6 +392,7 @@ export class Engine {
         let made = 0;
         const model = subscriptionModel(subscription.kind, member.model);
         usage = new UsageCount();
+        Object.assign(run, { runner: subscription.kind, model });
         const answer = await Promise.race([this.host.subscription!({
           usage,
           ...(scan ? { scan: true } : {}),
@@ -420,6 +421,7 @@ export class Engine {
         run.status = "succeeded";
         return;
       }
+      Object.assign(run, { runner: "api", provider: info!.id, model: member.model.model.trim() });
       const conversation = openConversation(info!, { apiKey, baseUrl: access.baseUrl, fetch: this.host.fetch }, {
         model: member.model.model.trim(),
         effort: info!.id === "anthropic" ? member.model.effort : "",

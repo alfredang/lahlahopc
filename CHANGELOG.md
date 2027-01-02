@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- **The org chart follows the departments.** People who report to the same person are grouped by department, in one
+  column under each, and a person can be in more than one (**Also in**, in their editor). The chart opens on the CEO and
+  the direct reports; **Show** opens a box, and **Expand All** and **Collapse All** open or close them all (spec 80).
+- **Tokens and API cost** in **AI Providers**: tokens in and out for each provider and model over the last 30 days or this
+  month, the estimated cost of what ran on an API key, and prices you can change (spec 81).
+
 ## [4.34.0] — 2027-01-01
 
 The company ontology learns from every source the company has, and every agent is re-trained on it each month.

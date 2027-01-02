@@ -405,6 +405,12 @@ dialog .to { display: flex; padding-left: 0; }
 .tree > ul > li { padding-top: 0; }
 .tree > ul > li::before, .tree > ul > li::after { display: none; }
 .node { width: 168px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 11px; padding: 9px 10px; text-align: left; display: grid; gap: 1px; cursor: grab; }
+.node.department { text-align: center; background: var(--ember-soft); border-color: var(--ember); cursor: pointer; }
+.node.department .node-name { justify-content: center; color: var(--ember-ink); text-transform: uppercase; font-size: 12.5px; }
+.node-fold { position: absolute; left: calc(50% + 13px); bottom: -9px; display: inline-flex; align-items: center; gap: 2px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--ember-soft); color: var(--ember-ink); font-size: 10.5px; font-weight: 600; white-space: nowrap; cursor: pointer; z-index: 1; }
+.tree ul.column { flex-direction: column; align-items: center; }
+.tree ul.column > li { padding-top: 14px; }
+.tree ul.column > li::before, .tree ul.column > li::after { display: none; }
 .node.agent { border-top: 3px solid var(--ember); }
 .node.human { border-top: 3px solid var(--ink); }
 .node.off { opacity: 0.5; }
@@ -1301,3 +1307,14 @@ header > .tag[data-prompts-count] { margin-left: 0; margin-right: auto; }
 .prompt-menu [role="group"] { display: grid; }
 .prompt-menu small { padding: 6px 10px 2px; color: var(--muted); font-size: 11px; }
 @media (max-width: 720px) { .prompt-sides, .prompt-two { grid-template-columns: 1fr; } }
+
+.usage-cost { display: grid; gap: 8px; }
+.usage-head, .usage-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.usage-cost h3 { margin: 0; }
+.usage-cost ul { list-style: none; margin: 0; padding: 0; }
+.usage-cost li { display: flex; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.usage-cost li > span:first-child { flex: 1; min-width: 0; display: grid; }
+.usage-cost small, .usage-tokens { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.usage-cost-cell { min-width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
+.top-row { display: flex; gap: 8px; align-items: center; }
+.top-row .top-drop { flex: 1; }

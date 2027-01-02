@@ -1,6 +1,7 @@
 // The workforce in the main process: it owns the engine, the Kanban dispatcher, the schedule clock and
 // the incoming-webhook listener, and it is the only code that touches secrets or the network.
 // No Electron import here: main.ts passes in the store, a fetch function and a way to tell the window.
+import type { Price } from "../shared/workforce/usage";
 import { A2AError, NOT_ONBOARDED, answerA2A, fetchCard, type A2AReply, type A2ARequest, type OutsideCard } from "../shared/workforce/a2a";
 import { ONBOARDING, onboardingInput, stoppedAgent } from "../shared/workforce/onboarding";
 import { RETRAINING, beingRetrained, owedRetraining, retrainingInput, trainingOf } from "../shared/workforce/retraining";
@@ -314,7 +315,7 @@ export class WorkforceHost {
 
   state(): WorkforceState {
     const { store } = this.deps;
-    return { team: store.team, device: store.device, secrets: store.secretNames(), runs: store.runs, deviceName: this.deps.deviceName, asks: this.openAsks(), tidyLog: store.tidyLog, tidying: this.tidying, attached: this.deps.chatFiles?.attached ?? [], scan: this.scanState(), channels: this.channels.status, subscriptions: this.deps.subscriptions?.status ?? noSubscriptions(), accounts: this.deps.subscriptions?.accountsKnown ?? {}, listener: this.listener, warning: this.deps.warning };
+    return { team: store.team, device: store.device, secrets: store.secretNames(), runs: store.runs, usage: store.usage, deviceName: this.deps.deviceName, asks: this.openAsks(), tidyLog: store.tidyLog, tidying: this.tidying, attached: this.deps.chatFiles?.attached ?? [], scan: this.scanState(), channels: this.channels.status, subscriptions: this.deps.subscriptions?.status ?? noSubscriptions(), accounts: this.deps.subscriptions?.accountsKnown ?? {}, listener: this.listener, warning: this.deps.warning };
   }
 
   private saveTeam(team: Team) {
@@ -349,7 +350,7 @@ export class WorkforceHost {
   private sendRunsSoon() {
     this.runsTimer ??= setTimeout(() => {
       this.runsTimer = null;
-      this.deps.send({ runs: this.deps.store.runs });
+      this.deps.send({ runs: this.deps.store.runs, usage: { ...this.deps.store.usage } });
     }, 120);
   }
 
@@ -598,7 +599,7 @@ export class WorkforceHost {
         // And its finished work, but only into an empty history.
         if (!this.deps.store.runs.length) {
           for (const run of sampleRuns(result.team, sampleInfo(op.sample)).reverse()) this.deps.store.addRun(run);
-          if (this.deps.store.runs.length) this.deps.send({ runs: this.deps.store.runs });
+          if (this.deps.store.runs.length) this.deps.send({ runs: this.deps.store.runs, usage: { ...this.deps.store.usage } });
         }
       }
       return done;
@@ -676,6 +677,14 @@ export class WorkforceHost {
     }
     this.deps.send({ secrets: this.deps.store.secretNames() });
     return done;
+  }
+
+  setPrice(model: string, price: Price | null): Result {
+    const valid = price === null || (Number.isFinite(price?.input) && Number.isFinite(price?.output) && price.input >= 0 && price.output >= 0);
+    if (typeof model !== "string" || !model || model.length > 200 || !valid) return { ok: false, error: "That price could not be saved." };
+    this.deps.store.setPrice(model, price ? { input: price.input, output: price.output } : null);
+    this.deps.send({ usage: { ...this.deps.store.usage } });
+    return { ok: true, value: undefined };
   }
 
   async loadModels(provider: ProviderId): Promise<Result<string[]>> {
@@ -1192,7 +1201,7 @@ export class WorkforceHost {
       this.goalRuns.clear();
       this.saveTeam(clearedTeam());
       store.clearRuns();
-      this.deps.send({ runs: store.runs });
+      this.deps.send({ runs: store.runs, usage: { ...store.usage } });
       return done;
     } catch (e) {
       return fail(e instanceof TeamFileError ? e.message : "The sample could not be cleared. Check that the disk is not full.");
@@ -1476,7 +1485,7 @@ export class WorkforceHost {
 
   clearRuns(): Result {
     this.deps.store.clearRuns();
-    this.deps.send({ runs: this.deps.store.runs });
+    this.deps.send({ runs: this.deps.store.runs, usage: { ...this.deps.store.usage } });
     return done;
   }
 

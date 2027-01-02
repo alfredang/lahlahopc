@@ -268,6 +268,7 @@ check(next.messages[1].content.includes("Here is the plan") && !next.messages[1]
 
 // ---- section 48: the memory as a file ----
 await page.locator("nav").getByRole("button", { name: /^Org Chart/ }).click();
+await page.locator("[data-expand-all]").click();
 await page.getByRole("button", { name: "Edit Nova" }).click();
 await dialog.waitFor();
 await dialog.getByRole("tab", { name: "Memory", exact: true }).click();

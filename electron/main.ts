@@ -435,6 +435,7 @@ if (!app.requestSingleInstanceLock()) {
     handle("update:install", () => updates.install());
     handle("wf:secret", (name, value) => wf.setSecret(name, value));
     handle("wf:agent-card", (url) => wf.readAgentCard(url));
+    handle("wf:price", (model, price) => wf.setPrice(model, price));
     handle("wf:models", (provider) => wf.loadModels(provider));
     handle("wf:subscriptions", () => wf.checkSubscriptions());
     handle("wf:tidy", () => wf.tidyNow());

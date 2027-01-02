@@ -1,5 +1,6 @@
 // AI Providers (spec section 50): choose what powers the agents (a subscription or an API key), connect it,
 // and pick its model. Picking a choice opens its own steps and its models; picking a model puts it in use.
+import { UsageCost } from "./UsageCost";
 import { Check, ExternalLink, KeyRound, BadgeCheck, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { WorkforceState } from "../../shared/bridge";
@@ -339,6 +340,7 @@ export function AiModels({ state }: { state: WorkforceState }) {
         {works && others > 0 && <button type="button" className="btn" data-use-for-all onClick={() => setAsking(true)}>Use for all {plural(agents.length, "AI agent")}…</button>}
       </div>
       {note && <p role="status" className="ai-note" data-ai-note>{note}</p>}
+      <UsageCost usage={state.usage} />
 
       <h2 id="ai-power">What powers your agents?</h2>
       <div className="ai-options" role="radiogroup" aria-labelledby="ai-power" ref={cards} onKeyDown={move}>

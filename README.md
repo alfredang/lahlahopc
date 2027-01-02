@@ -22,6 +22,7 @@ add to.
 - **Live team view**: watch your agents work, hand tasks to each other and bring the answers back, drawn the way the
   team works: a hub, a circle or a board.
 - **Org Chart** you build by dragging, with as many layers as you like: add agents, draw the lines and give out connectors on the chart.
+- **See the company by department**: the org chart opens level by level, with **Expand All** and **Collapse All**.
 - **People and AI agents, with you as the CEO.** Start from a ready-made company team, load
   a sample company to explore (a coffee brand or a micro drama studio), or start from scratch.
 - **Goals, projects and tasks**: a project serves a company goal, and a task can belong to a project.
@@ -38,6 +39,7 @@ add to.
   6.1 Terra, 6 Luna), DeepSeek V4.1 Flash, and GLM, Kimi, MiniMax or OpenRouter.
 - **Set up the AI in a minute**: in **AI Providers** choose one of nine cards (a Claude or OpenAI subscription, or an API key
   of Claude, OpenAI, DeepSeek, Kimi, GLM, MiniMax or OpenRouter), connect it, and press the model you want.
+- **Know what the agents cost**: **AI Providers** shows the tokens used and an estimate of the API key cost.
 - **Or no API key at all**: an agent can work on your Claude or OpenAI (ChatGPT) subscription, through Claude Code or Codex on your
   computer ([how](#use-your-claude-or-openai-subscription)).
 - **A persona and a memory for every agent**, each a file you can export and import (`soul.md`, `instruction.md`, `memory.md`), plus an allow list of skills and tools (MCP connectors) with a switch for each.

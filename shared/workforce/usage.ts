@@ -1,5 +1,5 @@
 // Tokens of the runs on this device, for the charts of an agent's page (spec section 61). Pure.
-import type { Run } from "./types";
+import type { Member, Run } from "./types";
 
 export const USAGE_DAYS = 14, USAGE_SLICES = 5, OTHERS = "Others";
 export interface UsageDay { day: string; tokens: number }
@@ -76,4 +76,62 @@ export class UsageCount {
     run.tokensIn = this.tokensIn;
     run.tokensOut = this.tokensOut;
   }
+}
+
+// ---- Tokens and API cost (spec section 81) ----
+
+/** US dollars for a million tokens in and out. */
+export interface Price { input: number; output: number }
+export const PRICES: Record<string, Price> = {
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 }, "claude-sonnet-5-6": { input: 2, output: 10 },
+  "claude-opus-5-6": { input: 4, output: 20 }, "claude-fable-5-2": { input: 8, output: 40 },
+  "gpt-6-luna": { input: 0.1, output: 0.5 }, "gpt-6.1-terra": { input: 1, output: 5 },
+  "gpt-6.2-sol": { input: 2, output: 10 }, "gpt-6.3-astra": { input: 8, output: 40 },
+  "deepseek-flash": { input: 0.3, output: 1.2 }, "deepseek-v4-pro": { input: 1.32, output: 3.96 },
+  "MiniMax-M4": { input: 0.8, output: 3.1 },
+};
+export const costOf = (price: Price, tokensIn: number, tokensOut: number) => (tokensIn * price.input + tokensOut * price.output) / 1_000_000;
+export const priceText = (dollars: number) => (dollars > 0 && dollars < 0.01 ? "under US$0.01" : `US$${dollars.toFixed(2)}`);
+
+/** The tokens by day and by what they ran on, kept on the device apart from the runs, which are cut short. */
+export interface UsageBook {
+  /** Day ("2027-01-02") → "runner|provider|model" → tokens. */
+  days: Record<string, Record<string, { tokensIn: number; tokensOut: number }>>;
+  prices: Record<string, Price>;
+}
+export const USAGE_KEPT_DAYS = 400;
+export const emptyBook = (): UsageBook => ({ days: {}, prices: {} });
+export const usageDay = (date: Date) => dayKey(date);
+
+export type Counted = { tokensIn: number; tokensOut: number };
+/** Adds what `run` has more than `before`, so a run saved many times counts once. True when something was added. */
+export function addUsage(book: UsageBook, run: Run, before: Counted | undefined, member: Member | undefined): boolean {
+  const tokensIn = Math.max(0, (run.tokensIn ?? 0) - (before?.tokensIn ?? 0)), tokensOut = Math.max(0, (run.tokensOut ?? 0) - (before?.tokensOut ?? 0));
+  if (!tokensIn && !tokensOut) return false;
+  const runner = run.runner ?? member?.runner ?? "api";
+  const provider = runner === "api" ? run.provider ?? member?.model.provider ?? "" : "";
+  const day = usageDay(new Date(run.startedAt)), key = `${runner}|${provider}|${run.model ?? member?.model.model ?? ""}`;
+  const count = ((book.days[day] ??= {})[key] ??= { tokensIn: 0, tokensOut: 0 });
+  count.tokensIn += tokensIn;
+  count.tokensOut += tokensOut;
+  for (const old of Object.keys(book.days).sort().slice(0, -USAGE_KEPT_DAYS)) delete book.days[old];
+  return true;
+}
+export const priceOf = (book: UsageBook, model: string): Price | undefined => book.prices[model] ?? PRICES[model];
+
+export interface CostRow { id: string; runner: string; provider: string; model: string; tokensIn: number; tokensOut: number; onPlan: boolean; cost: number | null }
+/** Since `first` (a day as `usageDay` writes it): the keys first, dearest first, then the subscriptions. */
+export function costRows(book: UsageBook, first: string): CostRow[] {
+  const sums = new Map<string, Counted>();
+  for (const [day, counts] of Object.entries(book.days)) {
+    if (day < first) continue;
+    for (const [key, count] of Object.entries(counts)) {
+      const sum = sums.get(key) ?? { tokensIn: 0, tokensOut: 0 };
+      sums.set(key, { tokensIn: sum.tokensIn + count.tokensIn, tokensOut: sum.tokensOut + count.tokensOut });
+    }
+  }
+  return [...sums].map(([id, count]) => {
+    const [runner, provider = "", ...rest] = id.split("|"), model = rest.join("|"), price = priceOf(book, model), onPlan = runner !== "api";
+    return { id, runner, provider, model, ...count, onPlan, cost: !onPlan && price ? costOf(price, count.tokensIn, count.tokensOut) : null };
+  }).sort((a, b) => Number(a.onPlan) - Number(b.onPlan) || (b.cost ?? 0) - (a.cost ?? 0) || a.id.localeCompare(b.id));
 }

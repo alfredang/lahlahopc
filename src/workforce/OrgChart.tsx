@@ -4,8 +4,9 @@
 //  - drag a chip (AI agent, Human, a role, a connector) onto a box to add it there
 //  - click the + under a box: the same choices as a list, for people who do not drag
 import { Avatar } from "./Avatar";
-import { Bot, Cable, Pencil, Plus, Trash2, User } from "lucide-react";
+import { Bot, Cable, ChevronDown, ChevronUp, Pencil, Plus, Trash2, User } from "lucide-react";
 import { useRef, useState } from "react";
+import { DEPARTMENT_BOX, chartOf, collapseAll, countText, expandAll, isOpen, onDepartment, openBox, toggleBox, type ChartBox } from "../../shared/workforce/chart";
 import type { WorkforceState } from "../../shared/bridge";
 import type { TeamOp } from "../../shared/workforce/ops";
 import { managersAbove, newMember } from "../../shared/workforce/team";
@@ -17,6 +18,9 @@ import { Modal, attempt, isCoordinator, useShell } from "./ui";
 /** What is being dragged. `line` starts at a manager's +; `connector` is an MCP connector for an agent. */
 type Drag = { type: "member" | "line" | "template" | "connector"; id: string } | { type: "new"; kind: Member["kind"] };
 const TOP = "top";
+const FOLDS_KEY = "workforce.chart.open";
+/** From this many members with nothing under them, they stack in a column. */
+const STACK_FROM = 4;
 
 export function OrgChart({ state }: { state: WorkforceState }) {
   const { team } = state;
@@ -27,8 +31,9 @@ export function OrgChart({ state }: { state: WorkforceState }) {
   const [addUnder, setAddUnder] = useState<Member | null>(null);
   const [leaving, setLeaving] = useState<Member | null>(null);
   const drag = useRef<{ what: Drag; from: HTMLElement } | null>(null);
-  const ids = new Set(team.members.map((m) => m.id));
-  const roots = team.members.filter((m) => !m.managerId || !ids.has(m.managerId));
+  const chart = chartOf(team.members);
+  const [folds, setFoldText] = useState(() => localStorage.getItem(FOLDS_KEY) ?? "");
+  const setFolds = (text: string) => { localStorage.setItem(FOLDS_KEY, text); setFoldText(text); };
 
   const edit = (op: TeamOp) => void attempt(window.workforce.edit(op), setError);
   const setManager = (id: string, managerId: string | null) => {
@@ -37,9 +42,12 @@ export function OrgChart({ state }: { state: WorkforceState }) {
   };
   const create = (kind: Member["kind"], managerId: string | null) => shell.editMember(newMember(kind, { managerId, model: newAgentModel(state.device.defaultModel), runner: state.device.defaultRunner }), true);
 
+  /** What is put under a box is not left hidden in a closed one. */
+  const reveal = (id: string) => setFolds(openBox(folds, id, chart));
   /** `target` is the box dropped on, or null for the strip at the top. */
   const dropped = (what: Drag, target: Member | null) => {
     const managerId = target?.id ?? null;
+    if (managerId) reveal(what.type === "line" ? what.id : managerId);
     // On the top strip a person goes to the top, and an agent reports to the CEO.
     if (what.type === "member") target ? setManager(what.id, managerId) : edit({ type: "member.top", id: what.id });
     else if (what.type === "new") create(what.kind, managerId);
@@ -49,6 +57,18 @@ export function OrgChart({ state }: { state: WorkforceState }) {
       else setError("Drop the line on the box of the person or agent who should report here.");
     } else if (target?.kind !== "agent") setError("A connector gives tools to an AI agent. Drop it on an agent's box.");
     else if (!target.connectorIds.includes(what.id)) edit({ type: "member.save", member: { ...target, connectorIds: [...target.connectorIds, what.id] } });
+  };
+  /** A drop on a department box, or on a person inside one. */
+  const droppedInBox = (what: Drag, box: ChartBox) => {
+    if (box.memberId) dropped(what, team.members.find((m) => m.id === box.memberId) ?? null);
+    else {
+      const result = onDepartment(team.members, box.id, what);
+      if (result.type === "save") { if (result.op) edit(result.op); }
+      else if (result.type === "new") shell.editMember(newMember("human", { managerId: result.managerId, department: result.department, model: newAgentModel(state.device.defaultModel), runner: state.device.defaultRunner }), true);
+      else dropped(what, team.members.find((m) => m.id === result.managerId) ?? null);
+    }
+    // A department box that took someone stays open.
+    if (!box.memberId) reveal(box.id);
   };
   const end = () => { drag.current = null; setOver(null); setLine(null); };
   const source = (what: Drag) => ({
@@ -62,15 +82,16 @@ export function OrgChart({ state }: { state: WorkforceState }) {
     },
     onDragEnd: end,
   });
-  const target = (m: Member | null) => ({
-    onDragOver: (e: React.DragEvent) => { if (drag.current) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setOver(m?.id ?? TOP); } },
+  /** `box` is the box dropped on, or null for the strip at the top. */
+  const target = (box: ChartBox | null) => ({
+    onDragOver: (e: React.DragEvent) => { if (drag.current) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; setOver(box?.id ?? TOP); } },
     onDragLeave: () => setOver(null),
     onDrop: (e: React.DragEvent) => {
       e.preventDefault();
       const what = drag.current?.what;
       end();
       setError("");
-      if (what) dropped(what, m);
+      if (what) box ? droppedInBox(what, box) : dropped(what, null);
     },
   });
   /** The line being drawn follows the pointer, and keeps its start on the + while the chart scrolls. */
@@ -80,13 +101,34 @@ export function OrgChart({ state }: { state: WorkforceState }) {
     setLine({ x1: r.x + r.width / 2, y1: r.y + r.height / 2, x2: e.clientX, y2: e.clientY });
   };
 
-  const node = (m: Member) => {
-    const reports = team.members.filter((x) => x.managerId === m.id);
+  const fold = (box: ChartBox, open: boolean) => box.children.length > 0 && (
+    <button type="button" className="node-fold" data-fold={box.department ?? team.members.find((x) => x.id === box.memberId)?.name} aria-expanded={open}
+      onClick={() => setFolds(toggleBox(folds, box, chart))}>{open ? <ChevronUp size={11} /> : <ChevronDown size={11} />}{open ? "Hide" : `Show ${box.children.length}`}</button>
+  );
+  const below = (box: ChartBox, open: boolean) =>
+    open && <ul className={box.department || (box.children.length >= STACK_FROM && box.children.every((c) => c.memberId && !c.children.length)) ? "column" : undefined}>{box.children.map((c) => node(c, false))}</ul>;
+  const node = (box: ChartBox, top: boolean): React.ReactNode => {
+    const open = isOpen(folds, box, top);
+    const m = team.members.find((x) => x.id === box.memberId);
+    if (!m) {
+      return (
+        <li key={box.id}>
+          <div className="node-box" {...target(box)}>
+            <button type="button" className={`node department${over === box.id ? " over" : ""}`} data-department={box.department} onClick={() => setFolds(toggleBox(folds, box, chart))}>
+              <span className="node-name">{box.department}</span>
+              <span className="node-kind">{countText(box)}</span>
+            </button>
+            {fold(box, open)}
+          </div>
+          {below(box, open)}
+        </li>
+      );
+    }
     const tools = team.connectors.filter((c) => m.connectorIds.includes(c.id));
     return (
-      <li key={m.id}>
-        <div className="node-box" {...target(m)}>
-          <button type="button" data-node={m.name} className={`node ${m.kind}${m.enabled ? "" : " off"}${over === m.id ? " over" : ""}`}
+      <li key={box.id}>
+        <div className="node-box" {...target(box)}>
+          <button type="button" data-node={m.name} className={`node ${m.kind}${m.enabled ? "" : " off"}${over === box.id ? " over" : ""}`}
             {...source({ type: "member", id: m.id })} onClick={() => shell.editMember(m)}>
             <span className="node-name"><Avatar team={team} member={m} size={22} />{m.name}</span>
             <span className="node-role">{m.role || "No role"}</span>
@@ -95,6 +137,7 @@ export function OrgChart({ state }: { state: WorkforceState }) {
           </button>
           <button type="button" className="node-add" data-add={m.name} aria-label={`Add someone under ${m.name}`} title="Click to add someone here, or drag to a box to connect it"
             {...source({ type: "line", id: m.id })} onClick={() => { setError(""); setAddUnder(m); }}><Plus size={13} /></button>
+          {fold(box, open)}
           {m.kind === "agent" && (
             <span className="node-acts">
               <button type="button" className="icon" aria-label={`Edit ${m.name}`} title="Edit" onClick={() => shell.editMember(m)}><Pencil size={13} /></button>
@@ -102,7 +145,7 @@ export function OrgChart({ state }: { state: WorkforceState }) {
             </span>
           )}
         </div>
-        {reports.length > 0 && <ul>{reports.map(node)}</ul>}
+        {below(box, open)}
       </li>
     );
   };
@@ -128,16 +171,20 @@ export function OrgChart({ state }: { state: WorkforceState }) {
         ))}
         <button type="button" className="link" onClick={() => shell.go("connectors")}>{team.connectors.length ? "Manage connectors" : "Add a connector"}</button>
       </div>
-      <div className={`top-drop${over === TOP ? " over" : ""}`} {...target(null)}>Drop here to put a person at the top of the chart. An agent dropped here reports to the CEO.</div>
+      <div className="top-row">
+        <div className={`top-drop${over === TOP ? " over" : ""}`} {...target(null)}>Drop here to put a person at the top of the chart. An agent dropped here reports to the CEO.</div>
+        <button type="button" className="btn" data-expand-all onClick={() => setFolds(expandAll(chart))}>Expand All</button>
+        <button type="button" className="btn" data-collapse-all onClick={() => setFolds(collapseAll())}>Collapse All</button>
+      </div>
       {error && <p className="run-error" role="alert">{error}</p>}
-      <div className="tree" aria-label="Org chart"><ul>{roots.map(node)}</ul></div>
+      <div className="tree" aria-label="Org chart"><ul>{chart.map((b) => node(b, true))}</ul></div>
       {line && <svg className="draw-line" aria-hidden="true"><line {...line} /><circle cx={line.x2} cy={line.y2} r={4} /></svg>}
       {leaving && <Terminate agent={leaving} onEdit={edit} onClose={() => setLeaving(null)} />}
       {addUnder && (
         <AddUnder manager={addUnder} state={state} onClose={() => setAddUnder(null)}
-          onNew={(kind) => { setAddUnder(null); create(kind, addUnder.id); }}
-          onTemplate={(template) => { setAddUnder(null); edit({ type: "member.template", template, managerId: addUnder.id }); }}
-          onMove={(id) => { setAddUnder(null); setManager(id, addUnder.id); }} />
+          onNew={(kind) => { setAddUnder(null); reveal(addUnder.id); create(kind, addUnder.id); }}
+          onTemplate={(template) => { setAddUnder(null); reveal(addUnder.id); edit({ type: "member.template", template, managerId: addUnder.id }); }}
+          onMove={(id) => { setAddUnder(null); reveal(addUnder.id); setManager(id, addUnder.id); }} />
       )}
     </div>
   );

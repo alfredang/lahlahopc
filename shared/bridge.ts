@@ -1,3 +1,4 @@
+import type { Price, UsageBook } from "./workforce/usage";
 // Everything the window can ask the main process to do (electron/preload.ts exposes exactly this).
 // The window never receives a secret: it only learns which secrets are set.
 import type { OutsideCard } from "./workforce/a2a";
@@ -53,6 +54,8 @@ export interface WorkforceState {
   /** Names of the secrets that are set, e.g. "provider:openai", "connector:<id>", "signin:<id>", "env:<id>", "client:google", "webhook:<id>". Never their values. */
   secrets: string[];
   runs: Run[];
+  /** Tokens by day and the owner's prices (spec section 81). */
+  usage: UsageBook;
   /** Tool calls waiting for a yes, oldest first. */
   asks: Ask[];
   /** What is attached to the chat (spec section 57). Its paths stay in the main process. */
@@ -118,6 +121,8 @@ export interface WorkforceBridge {
   /** Stores a secret (or removes it when the value is empty). It cannot be read back. */
   setSecret(name: string, value: string): Promise<Result>;
   loadModels(provider: ProviderId): Promise<Result<string[]>>;
+  /** The owner's price for a model, in US dollars per million tokens; null goes back to the app's own. */
+  setPrice(model: string, price: Price | null): Promise<Result>;
   /** Reads the Agent Card at the address of an agent on another A2A server (spec section 76). */
   readAgentCard(url: string): Promise<Result<OutsideCard>>;
   /** Asks the Claude Code and Codex programs again whether they are there and signed in. */
