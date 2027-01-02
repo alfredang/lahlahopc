@@ -5366,3 +5366,72 @@ AI Providers (a phone: Settings ▸ AI models) shows what the agents used and wh
 - A run without tokens adds nothing. A subscription run has no cost.
 - A model without a price has no cost and is named by the total's note; with a price of 1 and 2 set, 1,000,000 in and
   1,000,000 out cost `US$3.00`.
+
+## 82. A team's own page: its structure drawn
+
+A click on a team (its card on Teams, not a control on the card) opens the team's page. **Teams** at the top goes back. The
+page shows the team's name, where the team comes from, `N members`, the buttons of its card (Chat, and Edit and Delete for an own team),
+the structure switch and the lead menu, then the drawing. Changing the structure or the lead draws the team again at once.
+
+### A member in the drawing
+A card with the avatar, the name, the role and, for an agent, the model as on the Agent page; a person says `Human`. The lead
+carries `Lead`. An agent at work moves as in the live view and says `Working`. A click opens the member's editor.
+
+### What is drawn
+`active` is the team's enabled members, the lead first (without a lead: the first person of section 18), then member order.
+
+| Shape | When | The drawing |
+|---|---|---|
+| `company` | Everyone | the CEO on top (without one, the lead), and under it a box for each default team with its structure, its lead and its members; then `No team` for the others. A box's title opens that team |
+| `people` | no enabled agent | the first person on top with `Gets the cards`, the others under it, without moving dots |
+| `hub` | Hub & Spoke | the lead in the middle and the others around it, a line to each. Work goes out (ember dots) and answers come back (green dots) |
+| `line` | Kanban | one line from left to right: `New task`, each active member with its number from 1, `Your review` when a person approves finished cards, `Done`. An arrow from each to the next. A line that does not fit goes on in the next row, back the other way |
+| `circle` | A2A | everyone on a circle and a line between every two |
+
+A hub with fewer than 3 or more than 8 around the lead, or on a page narrower than 528, is drawn as a `tree`: the lead on top
+and the others in rows under it. A circle with fewer than 3 or more than 8 members, or on a page narrower than 528, is a `grid`:
+rows of members, each joined to its neighbours. `people` and `company` are always a tree.
+
+Members switched off stand under the drawing as `Stopped`, faded, on every shape but `company`, where they are faded in their box.
+A dot moves where a line can be seen: between the cards, not behind them. With "reduce motion" on no dot moves.
+
+### Under the drawing
+- **Three steps in words**, numbered (`<lead>` is the lead's name):
+  - hub: `<lead> gets the task.` `<lead> hands parts to the members.` `The answers come back, and <lead> gives you one answer.`
+  - line: `The task becomes a card on the board.` `<lead> gives each new card to a member.` `The card moves to Done when its work is finished.`, or with review: `You review a finished card before it is Done.`
+  - circle: `<lead> gets the task.` `The members write to each other directly.` `<lead> gives you the answer.`
+  - people: `A task becomes a card on the board.` `<first person> gets the card.` `It is moved by hand until it is Done.`
+- A line also says: `The numbers follow the member list. <lead> decides who gets each card.`
+- **On the board now** (line and people): the six columns of the board in order with the number of this team's cards in each.
+
+### The places, worked out the same in both apps
+Sizes are in points. `w` is a card's width, `h` its height (all cards of a drawing are as high as the highest, but a tree's rows
+and a line's rows are each as high as their own highest).
+- Ring (hub, circle): `w` = a quarter of the page width, from 132 to 168. `rx = min((width − w) / 2, 2.2 × w)`. `n` stand around, the first at
+  the top, then clockwise. `ry` starts at 120 and grows by 10 until no two cards (the middle one too) are
+  closer than 8 across and 32 down at the same time, so a line between two cards is always seen.
+- Rows (tree, grid): gap 24 across and 44 down; `columns = max(1, floor((width + 24) / (w + 24)))`, never more than there are
+  members. A row that is not full is centred.
+- Line: gap 40 both ways; `columns = max(1, floor((width + 40) / (w + 40)))`. Rows are numbered from 0; an odd row runs from right to left.
+
+### Test vectors
+- Marketing (Mia, Leo) as hub: shape `hub`, active Mia, Leo, drawn as a tree (one around). With four more agents and a width of
+  800 it is a ring; at 500 a tree.
+- With 9 around the lead: a tree. An A2A team of 8 at 800: a circle; of 10: a grid.
+- Leo switched off: active Mia; stopped Leo. Everyone: `company`. A team of two people: `people`, whatever its structure.
+- A Kanban team of 6 with review on has 9 places: at 1 200 and `w` 152, 6 columns, and place 6 is in row 1 at column 5, place 8 at column 3.
+- Columns at 576 and `w` 152: 3 in a line and 3 in a tree; at 340: 1 in a line and 2 in a tree.
+- `ry` for 5 around a middle card with `w` 168, `h` 150 and `rx` 316: 190. For a circle of 8 with the same cards: 260.
+
+## 83. Search on the Agent and Human pages
+
+- A search field above the members: `Search agents` or `Search humans`, with a button that clears it.
+- A member is shown when **every word** typed is found in one of: its name, its former names (section 51), its role, its
+  department, its badge ID or employee ID, the line that says what an agent runs on, the name of its group, and its manager's name. Capitals and accents
+  are ignored, so `zoe` finds `Zoë`.
+- Groups without a match are left out while searching. Nothing found: `No agent matches "<text>".` (`No human matches …`).
+- The text is not kept: the page opens with an empty field.
+
+### Test vectors
+- Agent `映辉 Yinghui`, formerly Reel, Video Producer, in Video Creation, `gpt-6.2-sol`: found by `yinghui`, `映辉`, `reel`, `video PROD`, `sol creation`
+  and by spaces alone; not by `video finance`.

@@ -1,8 +1,8 @@
 // The Teams page: the whole company, the teams of the org chart, and the ones you make. Each has a lead and
 // a structure of its own, which a task can change for itself.
 import { Avatar } from "./Avatar";
-import { Bot, MessageCircle, Pencil, User } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, ChevronRight, MessageCircle, Pencil } from "lucide-react";
+import { useEffect, useState, type MouseEvent } from "react";
 import type { WorkforceState } from "../../shared/bridge";
 import { enabledAgent } from "../../shared/workforce/team";
 import { EVERYONE, allCrews, firstPerson, type Crew } from "../../shared/workforce/teams";
@@ -10,10 +10,10 @@ import type { Member, Team, TeamRecord } from "../../shared/workforce/types";
 import { chatWithTeam } from "./Assistant";
 import { ConfirmButton } from "./ConfirmButton";
 import { toggled } from "./ScheduleFields";
+import { TeamPictureView } from "./TeamPicture";
 import { Modal, STRUCTURES, Seg, StartTeam, attempt } from "./ui";
 
 const KIND: Record<Crew["kind"], string> = { everyone: "The whole company", department: "From the org chart", branch: "From the org chart", own: "Your team" };
-
 
 export function Teams({ state }: { state: WorkforceState }) {
   const { team } = state;
@@ -21,6 +21,51 @@ export function Teams({ state }: { state: WorkforceState }) {
   const [editing, setEditing] = useState<TeamRecord | null>(null);
   const edit = (op: Parameters<typeof window.workforce.edit>[0]) => void attempt(window.workforce.edit(op), setError);
   const record = (id: string) => team.teams?.find((r) => r.id === id);
+  // The team whose page is open (spec section 82). Everyone's id is empty, so null is none.
+  const [openId, setOpenId] = useState<string | null>(null);
+  const crews = allCrews(team), open = crews.find((c) => c.id === openId);
+
+  /** Chat, and Edit and Delete for an own team: on the card and on the team's page. */
+  const buttons = (c: Crew) => (
+    <>
+      {c.lead && <button type="button" className="btn slim" aria-label={`Chat with ${c.name}`} title={`Chat with the ${c.name} team: ${c.lead.name} answers`} onClick={() => chatWithTeam(c.id)}><MessageCircle size={13} />Chat</button>}
+      {c.kind === "own" && <button type="button" className="icon" aria-label={`Edit ${c.name}`} title="Edit" onClick={() => setEditing(record(c.id)!)}><Pencil size={15} /></button>}
+      {c.kind === "own" && <ConfirmButton label="Delete" onConfirm={() => edit({ type: "teams.delete", id: c.id })} />}
+    </>
+  );
+  const controls = (c: Crew) => (
+    <div className="team-foot">
+      <Seg label={`Structure of ${c.name}`} value={c.mode} options={STRUCTURES} onPick={(mode) => edit({ type: "teams.set", id: c.id, patch: { mode } })} />
+      <LeadPick team={team} label={`Lead of ${c.name}`} members={c.members} lead={c.lead} chosen={c.id === EVERYONE ? team.coordinatorId : record(c.id)?.leadId}
+        onPick={(leadId) => edit({ type: "teams.set", id: c.id, patch: { leadId } })} />
+    </div>
+  );
+  // A click anywhere on the card that is not on a control opens the team.
+  const press = (e: MouseEvent, id: string) => { if (!(e.target as Element).closest("button, select, input, label, a, [role=radiogroup]")) setOpenId(id); };
+  const back = () => setOpenId(null);
+  useEffect(() => {
+    if (!open || editing) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open], [role=dialog]")) back(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [open?.id, editing]);
+
+  if (open) {
+    return (
+      <div className="wf team-page" data-team-page={open.name}>
+        <div className="wf-bar"><button type="button" className="btn slim" onClick={back}><ArrowLeft size={13} />Teams</button></div>
+        {error && <p className="run-error" role="alert">{error}</p>}
+        <div className="group-head">
+          <h2>{open.name}</h2><span className="tag">{KIND[open.kind]}</span><span className="meta" data-team-size>{open.members.length} member{open.members.length === 1 ? "" : "s"}</span>
+          <span className="spacer" />
+          {buttons(open)}
+        </div>
+        {controls(open)}
+        <TeamPictureView key={open.id} state={state} crew={open} onOpen={setOpenId} />
+        {editing && <TeamEditor key={editing.id} team={team} record={editing} onClose={() => setEditing(null)} />}
+      </div>
+    );
+  }
 
   return (
     <div className="wf">
@@ -32,23 +77,17 @@ export function Teams({ state }: { state: WorkforceState }) {
       {error && <p className="run-error" role="alert">{error}</p>}
       {team.members.length > 0 && (
         <div className="team-grid">
-          {allCrews(team).map((c) => (
-            <section key={c.id} className="card team-card" data-team={c.name} aria-label={c.name}>
+          {crews.map((c) => (
+            <section key={c.id} className="card team-card" data-team={c.name} aria-label={c.name} onClick={(e) => press(e, c.id)}>
               <div className="group-head">
-                <h2>{c.name}</h2><span className="tag">{KIND[c.kind]}</span>
+                <h2><button type="button" className="team-open" title={`See how ${c.name} works`} onClick={() => setOpenId(c.id)}>{c.name}<ChevronRight size={15} /></button></h2><span className="tag">{KIND[c.kind]}</span>
                 <span className="spacer" />
-                {c.lead && <button type="button" className="btn slim" aria-label={`Chat with ${c.name}`} title={`Chat with the ${c.name} team: ${c.lead.name} answers`} onClick={() => chatWithTeam(c.id)}><MessageCircle size={13} />Chat</button>}
-                {c.kind === "own" && <button type="button" className="icon" aria-label={`Edit ${c.name}`} title="Edit" onClick={() => setEditing(record(c.id)!)}><Pencil size={15} /></button>}
-                {c.kind === "own" && <ConfirmButton label="Delete" onConfirm={() => edit({ type: "teams.delete", id: c.id })} />}
+                {buttons(c)}
               </div>
               <ul className="crew" aria-label={`Members of ${c.name}`}>
                 {c.members.map((m) => <li key={m.id} className={m.enabled ? undefined : "off"} title={m.enabled ? m.role : `${m.role} (switched off)`}><Avatar team={team} member={m} size={18} />{m.name}</li>)}
               </ul>
-              <div className="team-foot">
-                <Seg label={`Structure of ${c.name}`} value={c.mode} options={STRUCTURES} onPick={(mode) => edit({ type: "teams.set", id: c.id, patch: { mode } })} />
-                <LeadPick team={team} label={`Lead of ${c.name}`} members={c.members} lead={c.lead} chosen={c.id === EVERYONE ? team.coordinatorId : record(c.id)?.leadId}
-                  onPick={(leadId) => edit({ type: "teams.set", id: c.id, patch: { leadId } })} />
-              </div>
+              {controls(c)}
               {!c.lead && c.id !== EVERYONE && <small>No AI agent is on this team, so its tasks go on the board{firstPerson(team, c) ? ` for ${firstPerson(team, c)!.name}` : ""}.</small>}
             </section>
           ))}

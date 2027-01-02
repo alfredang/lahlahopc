@@ -1,8 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [4.35.0] — 2027-01-03
+
+See how a team works at a glance, and find an agent at once.
 
 ### Added
+- **A team's own page.** Click a team to see its structure as a picture, with each member's name, role and AI model.
+  Kanban is a line from the new task to Done, Hub & Spoke has the lead in the middle, and in A2A every member is joined to
+  every other. Everyone shows the whole company. Under the picture are the steps in words and, for Kanban, the cards on the board now (spec 82).
+- **Search on the Agent and Human pages**, by name, role, department, badge or AI model (spec 83).
 - **The org chart follows the departments.** People who report to the same person are grouped by department, in one
   column under each, and a person can be in more than one (**Also in**, in their editor). The chart opens on the CEO and
   the direct reports; **Show** opens a box, and **Expand All** and **Collapse All** open or close them all (spec 80).

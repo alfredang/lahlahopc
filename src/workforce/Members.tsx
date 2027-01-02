@@ -1,12 +1,13 @@
 // The Human and Agent pages: everyone of one kind, sorted into the groups the owner makes (Staff, Trainers…).
 import { runsOn } from "../../shared/workforce/subscriptions";
 import { Avatar } from "./Avatar";
-import { Copy, MessageCircle, Pencil, Plus } from "lucide-react";
+import { Copy, MessageCircle, Pencil, Plus, Search, X } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { WorkforceState } from "../../shared/bridge";
 import { providerInfo } from "../../shared/workforce/providers";
 import { duplicateMember, groupOf, groupsOf, newGroup, newMember } from "../../shared/workforce/team";
 import type { TeamOp } from "../../shared/workforce/ops";
+import { findsMember } from "../../shared/workforce/teamPicture";
 import { departmentOf } from "../../shared/workforce/teams";
 import { ROLE_TEMPLATES } from "../../shared/workforce/templates";
 import { modelName, newAgentModel, type Group, type Member } from "../../shared/workforce/types";
@@ -43,7 +44,11 @@ export function Members({ state, kind, group }: { state: WorkforceState; kind: M
   const groups = groupsOf(team, kind);
   const only = groups.find((g) => g.id === group) ?? null;
   const members = team.members.filter((m) => m.kind === kind);
-  const loose = members.filter((m) => !groupOf(team, m));
+  // What is typed in the search field (spec section 83). Not kept.
+  const [query, setQuery] = useState("");
+  const searching = query.trim() !== "";
+  const found = members.filter((m) => findsMember(team, m, query) && (!only || groupOf(team, m)?.id === only.id));
+  const loose = found.filter((m) => !groupOf(team, m));
 
   const saveName = async (e: FormEvent) => {
     e.preventDefault();
@@ -105,6 +110,13 @@ export function Members({ state, kind, group }: { state: WorkforceState; kind: M
             {ROLE_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
           </select>
         )}
+        {members.length > 0 && (
+          <label className="search">
+            <Search size={15} />
+            <input aria-label={`Search ${words.one}s`} placeholder={`Search ${words.one}s`} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setQuery(""); }} />
+            {query && <button type="button" className="icon" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
+          </label>
+        )}
         {members.length > 0 && <Seg label="Show as" value={layout} options={LAYOUTS} onPick={setLayout} />}
         {!only && <button className="btn" onClick={() => setNaming(newGroup(kind))}>New group</button>}
         <button className="btn primary" onClick={() => add(only?.id)}>Add {words.one}</button>
@@ -112,7 +124,8 @@ export function Members({ state, kind, group }: { state: WorkforceState; kind: M
       {error && <p className="run-error" role="alert">{error}</p>}
       {naming && !groups.some((g) => g.id === naming.id) && nameForm}
       {(only ? [only] : groups).map((g) => {
-        const inside = members.filter((m) => groupOf(team, m)?.id === g.id);
+        const inside = found.filter((m) => groupOf(team, m)?.id === g.id);
+        if (searching && inside.length === 0) return null;
         return list(g.name, inside, naming?.id === g.id ? nameForm : (
           <div className="group-head">
             <h2>{g.name}</h2><span className="tag">{inside.length}</span>
@@ -125,6 +138,7 @@ export function Members({ state, kind, group }: { state: WorkforceState; kind: M
         ));
       })}
       {!only && loose.length > 0 && list(words.all, loose, groups.length > 0 && <div className="group-head"><h2>No group</h2><span className="tag">{loose.length}</span></div>)}
+      {searching && found.length === 0 && <p className="empty" data-search-none>No {words.one} matches "{query.trim()}".</p>}
       {members.length === 0 && !naming && groups.length === 0 && <p className="empty">No {words.one}s yet.</p>}
       {leaving && <Terminate agent={leaving} onEdit={(op) => void edit(op)} onClose={() => setLeaving(null)} />}
     </div>

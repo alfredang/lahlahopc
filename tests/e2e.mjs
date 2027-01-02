@@ -2208,7 +2208,7 @@ await page.locator(".composer textarea").first().fill("");
 await nav("CEO Notes");
 await sticky("Call").hover();
 await sticky("Call").getByRole("button", { name: "Delete note" }).click();
-check(await until(() => team().ceoNotes.length === 2, 4000) && await notesPage.getByRole("button", { name: "Undo" }).isVisible(), "a note is deleted without a question, with Undo");
+check(await until(async () => team().ceoNotes.length === 2 && (await notesPage.getByRole("button", { name: "Undo" }).isVisible()), 4000), "a note is deleted without a question, with Undo");
 await notesPage.getByRole("button", { name: "Undo" }).click();
 check(await until(() => team().ceoNotes.length === 3 && team().ceoNotes[0].text === "Call the printer", 4000) && (await placeOf(sticky("Call"))) === "460,20" && (await notesPage.getByRole("button", { name: "Undo" }).count()) === 0, "Undo puts it back where it was, once");
 check(seen.length === noteCalls && !seen.some((r) => JSON.stringify(r.body ?? "").includes("Ask the zoo about a joint ticket")), "no CEO note was ever sent to a model");
@@ -3033,6 +3033,58 @@ await page.locator("[data-expand-all]").click();
     check((await page.locator('[data-team="Video production"]').innerText()).includes("Hui Min") && (await page.locator('[data-team="Business development"]').innerText()).includes("Faizal"), "each barista is on a team");
     await page.locator('[data-team="Social media marketing"]').scrollIntoViewIfNeeded();
     await shot("19-kopi-teams-three.png");
+
+    // A team's own page (spec section 82): its structure drawn with every member, their role and model.
+    const editor = page.locator("dialog[open]");
+    const openTeam = async (name) => { await page.locator(`[data-team="${name}"]`).getByRole("button", { name, exact: true }).click(); await page.locator(`[data-team-page="${name}"] .tp-card`).first().waitFor(); };
+    const drawnNow = () => page.locator("[data-team-drawn]").evaluate((e) => `${e.dataset.teamShape}:${e.dataset.teamDrawn}`);
+    const cardsNow = () => page.locator("[data-team-member]").evaluateAll((all) => all.map((e) => e.dataset.teamMember).join("|"));
+    const apart = () => page.locator(".tp-cell").evaluateAll((all) => { const r = all.map((e) => e.getBoundingClientRect()); return !r.some((a, i) => r.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)); });
+    await openTeam("Video production");
+    const vik = await page.locator('[data-team-member="Vik"]').innerText();
+    check((await drawnNow()) === "line:line" && (await cardsNow()) === "Paco|Vik|Sam|Vera|Remy|Hui Min" && /Video Researcher/.test(vik) && /GPT-6.2 Sol/.test(vik) && /Human/.test(await page.locator('[data-team-member="Hui Min"]').innerText())
+      && (await page.locator(".tp-number").allInnerTexts()).join("") === "123456" && (await page.locator(".tp-cap").allInnerTexts()).map((x) => x.trim()).join("|") === "New task|Your review|Done" && (await page.locator(".tp-lines polygon").count()) === 8 && (await apart()),
+      `a Kanban team is drawn as one line from a new task to done, with each member's role and model: ${await cardsNow()}`);
+    check((await page.locator("[data-team-count]").evaluateAll((all) => all.map((e) => e.querySelector("b").textContent).join("|"))) === "0|1|0|1|1|2" && (await page.locator(".tp-steps li").count()) === 3, "under the line stand the steps and the cards on the board");
+    await shot("19-kopi-team-kanban.png");
+    await page.getByRole("radiogroup", { name: "Structure of Video production" }).getByRole("radio", { name: "A2A" }).click();
+    check(await until(async () => /^circle:/.test(await drawnNow()), 4000) && (await apart()), "another structure is drawn at once");
+    await page.getByRole("radiogroup", { name: "Structure of Video production" }).getByRole("radio", { name: "Kanban" }).click();
+    await until(async () => (await drawnNow()) === "line:line", 4000);
+    await page.locator('[data-team-member="Vik"]').click();
+    await editor.waitFor();
+    check((await editor.innerText()).includes("Vik") || (await editor.getByLabel("Name").first().inputValue()) === "Vik", "a click on a member opens their editor");
+    await page.keyboard.press("Escape");
+    await editor.waitFor({ state: "detached" });
+    check((await page.locator("[data-team-page]").count()) === 1, "closing the editor leaves the team's page open");
+    await page.locator("[data-team-page]").getByRole("button", { name: "Teams", exact: true }).click();
+    // A click on the card itself, not on a control.
+    await page.locator('[data-team="Social media marketing"] .crew').click({ position: { x: 2, y: 2 } });
+    check(await until(async () => (await page.locator("[data-team-page]").getAttribute("data-team-page").catch(() => "")) === "Social media marketing", 4000) && /^hub:/.test(await drawnNow()) && (await cardsNow()).startsWith("Sasha|") && (await page.locator('[data-team-member="Sasha"] .tp-tag').innerText()) === "Lead" && (await page.locator(".tp-lines polyline").count()) === 5 && (await apart()), "a hub has its lead with a line to each of the five others");
+    await shot("19-kopi-team-hub.png");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    check(await until(async () => (await page.locator(".tp-lines circle").count()) === 0, 2000), "with reduce motion on no dot moves");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.keyboard.press("Escape");
+    await openTeam("Everyone");
+    check((await drawnNow()) === "company:tree" && (await page.locator("[data-team-box]").evaluateAll((all) => all.map((e) => e.dataset.teamBox).join("|"))) === "Social media marketing|Video production|Business development|No team" && (await apart()), "Everyone is the CEO with a box for each team");
+    await shot("19-kopi-team-everyone.png");
+    await page.locator('[data-team-box="Business development"] .tp-box-head').click();
+    check(await until(async () => (await page.locator("[data-team-page]").getAttribute("data-team-page")) === "Business development", 4000) && /^circle:/.test(await drawnNow()), "a team's box opens that team");
+    await shot("19-kopi-team-a2a.png");
+    await page.locator("[data-team-page]").getByRole("button", { name: "Teams", exact: true }).click();
+
+    // The search of the Agent page (spec section 83).
+    await nav("Agent");
+    const shownAgents = () => page.locator("[data-member]").evaluateAll((all) => all.map((e) => e.dataset.member).sort().join("|"));
+    await page.getByLabel("Search agents").fill("VIDEO paco");
+    check(await until(async () => (await shownAgents()) === "Paco|Remy|Sam|Vera|Vik", 3000), `the search finds agents by department and manager: ${await shownAgents()}`);
+    await shot("19-kopi-agent-search.png");
+    await page.getByLabel("Search agents").fill("nobody here");
+    check(await until(async () => (await shownAgents()) === "" && (await page.locator("[data-search-none]").innerText()) === 'No agent matches "nobody here".', 3000), "and says when it finds no one");
+    await page.getByRole("button", { name: "Clear search" }).click();
+    check((await page.locator("[data-member]").count()) === 16, "a cleared search shows every agent again");
+    await nav("Teams");
 
     // Tasks ▸ Live team: "Task shown" picks the finished task of each team.
     const tops = readJson("runs.json").filter((r) => r.parentRunId === null && r.teamId);

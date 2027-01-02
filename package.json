@@ -1,7 +1,7 @@
 {
   "name": "lahlah-opc",
   "productName": "LahLah OPC",
-  "version": "4.34.0",
+  "version": "4.35.0",
   "private": true,
   "type": "module",
   "description": "LahLah OPC (One Person Company) for Windows and Mac: a planner plus a workforce of AI agents and humans with an org chart, a Kanban board, schedules, webhooks and MCP connectors.",
